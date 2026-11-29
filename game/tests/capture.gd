@@ -140,26 +140,6 @@ func _tick_floe_hop() -> void:
 		# 滞空时对准目标上方就松开方向键，让猫垂直落下，不然一跳会飞过头
 		_hop["was_air"] = true
 		var aim_x := float(_hop.get("aim_x", -99999.0))
-		if not _hop.get("box_logged", false):
-			_hop["box_logged"] = true
-			for child in player.get_children():
-				if child is CollisionShape2D:
-					print("[capture] player shape %s pos=%s" % [child.get("shape"), child.get("position")])
-		if cat.x < 3400.0:
-			var hits := ""
-			for index in range(player.call("get_slide_collision_count")):
-				var sc: KinematicCollision2D = player.call("get_slide_collision", index)
-				var c := sc.get_collider() as Node
-				if c != null:
-					hits += " %s(%s)@%s" % [c.get("name"), c.get_parent().get("name"), sc.get_position()]
-			var tops := ""
-			for floe_name in _hop["names"]:
-				var f: Node = current_scene.get("map").get_object(floe_name)
-				var top: float = f.get("global_position").y + sin(
-					TAU * (float(f.get("_time")) / float(f.get("period")) + float(f.get("phase")))
-				) * float(f.get("amplitude"))
-				tops += " %s=%.0f" % [floe_name, top]
-			print("[capture] hop air pos=%s vel=%s aim=%.0f%s hits:%s" % [cat, player.get("velocity"), aim_x, tops, hits])
 		if cat.x > aim_x:
 			_press("move_left", true)
 		else:
@@ -207,22 +187,11 @@ func _tick_floe_hop() -> void:
 		var top_land := base_y + sin(TAU * ((elapsed + 0.9) / period + phase)) * amplitude
 		# 冻住的浮冰固定在水线上方，随到随跳
 		jump = bool(target.get("is_frozen")) or (top_cross > 1650.0 and top_land >= 1600.0 and top_land <= 1649.0)
-		if jump:
-			print("[capture] floe pred cross=%.0f land=%.0f now=%.0f" % [top_cross, top_land, base_y + sin(TAU * (elapsed / period + phase)) * amplitude])
 		aim_x = target.get("global_position").x + 20.0
 	else:
-		if on_floe != null:
-			# 站上最后一块浮冰就走到 bank_x 收工——再往左是挂梯上台阶，不属于本段
-			if _frame % 60 == 0:
-				print("[capture] hop walkleft pos=%s" % cat)
-			_press("move_left", true)
-			return
-		else:
-			# 已在台阶踏面或岸上，步行往左就能到岸边
-			if _frame % 60 == 0:
-				print("[capture] hop walkleft pos=%s on_floor=%s" % [cat, player.call("is_on_floor")])
-			_press("move_left", true)
-			return
+		# 站上最后一块浮冰、或已在踏面/岸上时，步行往左就能到 bank_x 收工
+		_press("move_left", true)
+		return
 	var hold_frames := 4
 	if target == null:
 		hold_frames = 15

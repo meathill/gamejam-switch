@@ -1,0 +1,9 @@
+{
+  "id": "level_04_outro",
+  "lines": [
+    { "type": "narration", "text": "源池打开了。融水从山顶落下，穿过三层冰窟，一路流向山下的河谷。" },
+    { "type": "line", "speaker": "watcher", "text": "听，是水流的声音。它总算知道该往哪儿走了。" },
+    { "type": "narration", "text": "山脚下的渡口营地里，村民们正朝山脊这边挥手。" },
+    { "type": "line", "speaker": "ilda", "text": "圆环又亮起了一段。源头醒了，接下来，该回城里去了。" }
+  ]
+}

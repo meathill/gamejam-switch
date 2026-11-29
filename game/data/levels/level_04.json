@@ -1,0 +1,36 @@
+{
+  "chapter": "第四关",
+  "title": "冰川源头",
+  "intro_dialogue": "res://data/dialogue/level_04_intro.json",
+  "outro_dialogue": "res://data/dialogue/level_04_outro.json",
+  "complete_text": "第四关完成\n\n（占位文案，阶段 3 补正式文本）",
+  "camera_limits": [0, 0, 7680, 4320],
+  "player_start": [300, 2660],
+  "backdrop": {
+    "manifest": "glacier",
+    "horizon_offset": 1500,
+    "layers": [
+      { "name": "clouds", "scroll": [0.25, 0.3], "tiled": true },
+      {
+        "name": "mountains",
+        "scroll": [0.08, 0.25],
+        "tiled": true,
+        "modulate": [0.85, 0.85, 1.0, 0.55]
+      }
+    ]
+  },
+  "art": { "manifest": "glacier" },
+  "underground_y": 5000,
+  "objects": [
+    {
+      "type": "resident",
+      "id": "watcher",
+      "pos": [600, 2660],
+      "name": "冰川守望人",
+      "texture": "res://assets/sprites/npc/watcher.png",
+      "thanks": "谢谢你，小猫！"
+    },
+    { "type": "goal", "pos": [1000, 2606], "house": false }
+  ],
+  "links": []
+}

@@ -58,6 +58,14 @@ static func _create_by_type(entry: Dictionary) -> Node2D:
 				block.top_color = LevelData.to_color(entry["top_color"])
 			block.is_hidden = entry.get("hidden", false)
 			return block
+		"art_layer":
+			var art := ArtLayer.new()
+			for chunk: Dictionary in entry["chunks"]:
+				art.chunks.append({ "texture": load(chunk["file"]), "rect": LevelData.to_rect(chunk["rect"]) })
+			for polygon: Array in entry.get("polygons", []):
+				art.polygons.append(_to_path(polygon))
+			art.is_hidden = entry.get("hidden", false)
+			return art
 		"decor":
 			var decor := Decor.new()
 			if entry.has("texture"):

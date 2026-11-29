@@ -1,0 +1,9 @@
+{
+  "id": "level_04_watcher",
+  "lines": [
+    { "type": "line", "speaker": "watcher", "text": "一只猫？……你是从山下一路爬上来的？" },
+    { "type": "line", "speaker": "watcher", "text": "我在这座观测站守了二十年。冰川每年都往后退一点，退出来的水，就这么困在冰层底下。" },
+    { "type": "line", "speaker": "watcher", "text": "底下的裂隙封住了，冰瀑也稳住了。你做得比我想的还快。" },
+    { "type": "line", "speaker": "watcher", "text": "最后一步在山顶：先用风把风门推正，再用日照融开冰锁。源池一开，我们就顺着冰道滑下山。" }
+  ]
+}

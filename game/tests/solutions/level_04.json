@@ -1,0 +1,12 @@
+{
+  "steps": [
+    { "teleport": [600, 2640] },
+    { "interact": true },
+    { "wait": 1.0 },
+    { "expect_prop": "watcher", "_is_rescued": true },
+
+    { "teleport": [1000, 2600] },
+    { "wait": 1.0 },
+    { "expect": { "complete": true } }
+  ]
+}

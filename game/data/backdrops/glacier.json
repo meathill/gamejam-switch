@@ -1,0 +1,31 @@
+{
+  "texture_dir": "res://assets/backgrounds/glacier/",
+  "design_size": [
+    1920,
+    1080
+  ],
+  "horizon_y": 1080,
+  "layers": [
+    {
+      "name": "sky",
+      "file": "sky.png",
+      "top": 0,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "name": "clouds",
+      "file": "clouds.png",
+      "top": 2,
+      "width": 3840,
+      "height": 307
+    },
+    {
+      "name": "mountains",
+      "file": "mountains.png",
+      "top": 104,
+      "width": 3840,
+      "height": 976
+    }
+  ]
+}

@@ -82,6 +82,18 @@ const BACKDROPS: Backdrop[] = [
       { name: 'mountains', layers: ['03_mountain_left.png', '04_mountain_right.png'], isMirrored: true },
     ],
   },
+  // 第四关冰川：雪山铺满画布下半，底边即画布底（2880）；云和雪山做镜像平铺
+  {
+    name: 'glacier',
+    sourceDir: 'art/backgrounds/glacier',
+    canvas: { width: 5120, height: 2880 },
+    horizonY: 2880,
+    groups: [
+      { name: 'sky', layers: ['34_sky.png'], isMirrored: false },
+      { name: 'clouds', layers: ['32_clouds.png'], isMirrored: true },
+      { name: 'mountains', layers: ['33_mountains.png'], isMirrored: true },
+    ],
+  },
 ];
 
 async function buildGroup(backdrop: Backdrop, group: LayerGroup, outputDir: string): Promise<ManifestLayer> {

@@ -16,7 +16,8 @@
     "format": "biome format --write .",
     "lint": "biome check .",
     "typecheck": "pnpm --filter @gamejam-switch/tools run typecheck",
-    "backgrounds": "pnpm --filter @gamejam-switch/tools run backgrounds"
+    "backgrounds": "pnpm --filter @gamejam-switch/tools run backgrounds",
+    "level-art": "pnpm --filter @gamejam-switch/tools run level-art"
   },
   "packageManager": "pnpm@11.0.9",
   "devDependencies": {

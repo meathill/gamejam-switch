@@ -55,6 +55,8 @@ const SINGLE_IMAGES: SingleImage[] = [
   { source: 'art/npc/村民2.png', output: 'game/assets/sprites/npc/villager_2.png', maxSize: 360 },
   { source: 'art/npc/村民3.png', output: 'game/assets/sprites/npc/villager_3.png', maxSize: 360 },
   { source: 'art/npc/狗.png', output: 'game/assets/sprites/npc/dog.png', maxSize: 240 },
+  // 第四关 NPC：冰川守望人显示约 240px 高
+  { source: 'art/npc/冰川守望人.png', output: 'game/assets/sprites/npc/watcher.png', maxSize: 360 },
   // 第二关机关（art/backgrounds/farm_surface、farm_underground、farm_end 的分层，按游戏内显示尺寸 1.5 倍出图）
   // 水车轮显示直径约 400px，支架与轮子同比例（400 / 1473）
   {

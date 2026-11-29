@@ -85,7 +85,7 @@ func _run(step: Dictionary) -> void:
 			var weir: Node = current_scene.get("map").get_object("weir")
 			print("[capture] %s pos=%s cam=%s locked=%s stage=%d focusing=%s q=%d paused=%s" % [
 				step["name"], player.get("global_position"), player.get("global_position") + cam.get("offset"),
-				player.get("is_input_locked"), weir.get("state").stage,
+				player.get("is_input_locked"), weir.get("state").stage if weir else -1,
 				current_scene.get("_is_focusing"), (current_scene.get("_focus_queue") as Array).size(), paused,
 			])
 
@@ -352,6 +352,40 @@ func _build_steps(scenario: String) -> Array[Dictionary]:
 				{ "frame": 1570, "do": "log", "name": "k_to_l" },
 				{ "frame": 1575, "do": "shot", "name": "moves_ferry" },
 			]
+		"glacier":
+			# 第四关巡点：S 营地 / A 凉亭 / B 竖井 / C 冰屋 / E 闸门 / I 水文站 / H 线 / L 升降梯 + 楼梯
+			var steps: Array[Dictionary] = []
+			var stops: Array[Dictionary] = [
+				{ "name": "s_camp", "at": Vector2(400, 2600) },
+				{ "name": "a_pavilion", "at": Vector2(1400, 950) },
+				{ "name": "b_shaft_top", "at": Vector2(2100, 1300) },
+				{ "name": "b_shaft_bottom", "at": Vector2(2000, 3400) },
+				{ "name": "c_hut", "at": Vector2(2900, 3400) },
+				{ "name": "e_gate", "at": Vector2(4000, 2450) },
+				{ "name": "i_station", "at": Vector2(4300, 1450) },
+				{ "name": "h_route", "at": Vector2(5800, 1150) },
+				{ "name": "l_lift", "at": Vector2(6600, 2500) },
+				{ "name": "stairs", "at": Vector2(3300, 700) },
+			]
+			for index in stops.size():
+				steps.append({ "frame": 60 + index * 40, "do": "teleport", "to": stops[index]["at"] })
+				steps.append({ "frame": 95 + index * 40, "do": "shot", "name": "glacier_%s" % stops[index]["name"] })
+			# S 平台走一段：检查自动碰撞是否贴合、纸纹边缘有没有锯齿卡住小猫
+			steps.append({ "frame": 480, "do": "teleport", "to": Vector2(400, 2600) })
+			steps.append({ "frame": 500, "do": "press", "action": "move_right" })
+			steps.append({ "frame": 620, "do": "log", "name": "walk_mid" })
+			steps.append({ "frame": 625, "do": "shot", "name": "glacier_walk_mid" })
+			steps.append({ "frame": 740, "do": "release", "action": "move_right" })
+			steps.append({ "frame": 760, "do": "log", "name": "walk_end" })
+			steps.append({ "frame": 765, "do": "shot", "name": "glacier_walk_end" })
+			# 细线条路线（22/23/04）：传送到线上看 on_floor 是否成立
+			steps.append({ "frame": 790, "do": "teleport", "to": Vector2(5800, 1150) })
+			steps.append({ "frame": 850, "do": "log", "name": "on_route_h" })
+			steps.append({ "frame": 855, "do": "shot", "name": "glacier_on_route_h" })
+			steps.append({ "frame": 880, "do": "teleport", "to": Vector2(3300, 700) })
+			steps.append({ "frame": 940, "do": "log", "name": "on_stairs" })
+			steps.append({ "frame": 945, "do": "shot", "name": "glacier_on_stairs" })
+			return steps
 		"standing":
 			return [
 				{ "frame": 40, "do": "key", "key": KEY_ESCAPE },

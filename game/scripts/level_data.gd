@@ -20,6 +20,8 @@ var player_start: Vector2 = Vector2.ZERO
 var backdrop: Dictionary = {}
 ## 小猫低于这个高度时视为在地下，不显示雨幕
 var underground_y: float = INF
+## 原画图层：{ "manifest": "glacier", "hidden": ["name", ...] }，清单见 data/level_art/
+var art: Dictionary = {}
 var objects: Array[Dictionary] = []
 ## 对象间的联动，格式见 LevelSchema
 var links: Array[Dictionary] = []
@@ -49,10 +51,40 @@ static func from_dict(level_id: String, data: Dictionary) -> LevelData:
 	level.player_start = to_vector(data.get("player_start", [0, 0]))
 	level.backdrop = data.get("backdrop", {})
 	level.underground_y = data.get("underground_y", INF)
+	level.art = data.get("art", {})
 	level.objects.assign(data.get("objects", []))
+	# 原画图层生成的对象插在 JSON objects 前面（同一图层里画在后面），id = 图层名，可被 links 引用
+	var art_entries := _art_layers(level.art)
+	for index in art_entries.size():
+		level.objects.insert(index, art_entries[index])
 	level.links.assign(data.get("links", []))
 	level.intro_focus.assign(data.get("intro_focus", []))
 	return level
+
+
+## 读 data/level_art/<manifest>.json，把清单里的图层转成 art_layer 对象（顺序 = 从后往前）
+static func _art_layers(config: Dictionary) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	var manifest_name: String = config.get("manifest", "")
+	if manifest_name.is_empty():
+		return entries
+	var path := "res://data/level_art/%s.json" % manifest_name
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	assert(parsed is Dictionary, "原画清单读取失败：" + path)
+	var hidden: Array = config.get("hidden", [])
+	for layer: Dictionary in parsed["layers"]:
+		var entry := {
+			"type": "art_layer",
+			"id": layer["name"],
+			"layer": layer["layer"],
+			"chunks": layer["chunks"],
+		}
+		if layer.get("solid", false):
+			entry["polygons"] = layer["polygons"]
+		if hidden.has(layer["name"]):
+			entry["hidden"] = true
+		entries.append(entry)
+	return entries
 
 
 static func to_vector(value: Array) -> Vector2:

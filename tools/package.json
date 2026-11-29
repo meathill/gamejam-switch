@@ -8,7 +8,8 @@
     "serve:web": "node src/serve-web.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "backgrounds": "node src/build-backgrounds.ts"
+    "backgrounds": "node src/build-backgrounds.ts",
+    "level-art": "node src/build-level-art.ts"
   },
   "dependencies": {
     "sharp": "^0.35.5",

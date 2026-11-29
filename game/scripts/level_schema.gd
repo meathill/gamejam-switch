@@ -31,6 +31,8 @@ const WATER_STATES: Array[String] = ["deep", "shallow", "dry", "frozen", "liquid
 
 const TYPES: Dictionary[String, Dictionary] = {
 	"block": { "required": ["pos", "size"], "layer": "terrain", "actions": { "reveal": [], "hide": [] } },
+	# 原画图层：由 LevelData 从 art.manifest 生成，layer 字段来自清单
+	"art_layer": { "required": ["chunks"], "layer": "props", "actions": { "reveal": [], "hide": [] } },
 	"decor": { "required": ["pos"], "layer": "background", "actions": { "reveal": [], "hide": [] } },
 	"ridge": { "required": ["points"], "layer": "background" },
 	"water": {

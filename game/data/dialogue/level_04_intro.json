@@ -1,0 +1,11 @@
+{
+  "id": "level_04_intro",
+  "lines": [
+    { "type": "narration", "text": "渡口安顿下来之后，小猫独自向北，走进了雪山的腹地。" },
+    { "type": "narration", "text": "这里是所有河流的起点。冰川在融化，融水却没有路可走，全挤在冰层底下。" },
+    { "type": "line", "speaker": "ilda", "text": "山里的水分成三层：最底下的暗河在涨，中间的冰瀑冻死了，山顶的源池被冰锁住。" },
+    { "type": "line", "speaker": "ilda", "text": "先下到最底层，把裂隙封住；再回中层引水；最后去山顶打开源头。" },
+    { "type": "line", "speaker": "ilda", "text": "底下没稳住就乱用天气，水压会冲垮冰层。留意水压，别让它涨满。" },
+    { "type": "line", "speaker": "cat", "text": "……喵。" }
+  ]
+}

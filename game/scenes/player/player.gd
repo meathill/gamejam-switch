@@ -33,6 +33,8 @@ enum State { NORMAL, CASTING, DROWNING }
 
 var facing: int = 1
 var is_input_locked: bool = false
+## 只锁左右移动和跳跃（如滑降停靠时），切换天气和施放照常
+var is_move_locked: bool = false
 var _state: State = State.NORMAL
 var _gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 var _coyote_timer: float = 0.0
@@ -57,7 +59,7 @@ func _physics_process(delta: float) -> void:
 		drown("小猫被急流冲走了……" if water.is_rapid else "小猫被深水卷走了……")
 		return
 	_apply_gravity(delta)
-	if _state == State.NORMAL and not is_input_locked:
+	if _state == State.NORMAL and not is_input_locked and not is_move_locked:
 		_handle_jump(delta)
 		_handle_move(delta, water)
 	else:
@@ -94,7 +96,8 @@ func respawn(at: Vector2) -> void:
 
 
 func _cast() -> void:
-	if not is_on_floor():
+	# 锁移动时（如滑降停靠在半空）允许不在地面施放
+	if not is_on_floor() and not is_move_locked:
 		return
 	_state = State.CASTING
 	_sprite.play("cast")

@@ -211,11 +211,48 @@ func test_weather_spot_accepts_must_be_weather() -> void:
 	_assert_has_error(_make(objects), "不是天气")
 
 
-func test_gauge_must_reference_weir() -> void:
+func test_gauge_must_reference_weir_or_glacier() -> void:
 	var objects := _base_objects()
 	objects.append({ "type": "water", "id": "w", "name": "水", "pos": [600, 0], "size": [300, 200] })
-	objects.append({ "type": "gauge", "pos": [900, 0], "weir": "w" })
+	objects.append({ "type": "gauge", "pos": [900, 0], "source": "w" })
 	_assert_has_error(_make(objects), "只能引用")
+
+
+func test_gauge_accepts_glacier() -> void:
+	var objects := _base_objects()
+	objects.append({ "type": "glacier", "id": "g", "pos": [600, 0] })
+	objects.append({ "type": "gauge", "pos": [900, 0], "source": "g" })
+	assert_eq(_make(objects).validate().size(), 0, str(_make(objects).validate()))
+
+
+func test_weather_spot_view_is_optional() -> void:
+	var objects := _base_objects()
+	objects.append({ "type": "weather_spot", "pos": [800, 0], "size": [300, 200], "name": "裂隙", "accepts": ["rain"] })
+	assert_eq(_make(objects).validate().size(), 0, str(_make(objects).validate()))
+
+
+func test_telescope_needs_exactly_one_of_spot_or_view() -> void:
+	var objects := _base_objects()
+	objects.append({ "type": "telescope", "pos": [800, 0] })
+	_assert_has_error(_make(objects), "二选一")
+	var with_view := _base_objects()
+	with_view.append({ "type": "telescope", "pos": [800, 0], "view": [900, -300], "zoom": 0.5 })
+	assert_eq(_make(with_view).validate().size(), 0, str(_make(with_view).validate()))
+
+
+func test_telescope_spot_must_have_view() -> void:
+	var objects := _base_objects()
+	objects.append({ "type": "weather_spot", "id": "spot", "pos": [800, 0], "size": [300, 200], "name": "裂隙", "accepts": ["rain"] })
+	objects.append({ "type": "telescope", "pos": [600, 0], "spot": "spot" })
+	_assert_has_error(_make(objects), "没有 view")
+
+
+func test_slide_stops_must_be_path_indices() -> void:
+	var objects := _base_objects()
+	objects.append({ "type": "slide", "pos": [800, 0], "path": [[800, 0], [900, 100], [1000, 100]], "stops": [1], "speed": 900 })
+	assert_eq(_make(objects).validate().size(), 0, str(_make(objects).validate()))
+	objects[-1]["stops"] = [5]
+	_assert_has_error(_make(objects), "不是 path 的下标")
 
 
 func test_raft_ashore_is_a_water_event() -> void:

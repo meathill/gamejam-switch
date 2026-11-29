@@ -1295,7 +1295,7 @@
         700,
         -700
       ],
-      "weir": "weir"
+      "source": "weir"
     },
     {
       "type": "gauge",
@@ -1304,7 +1304,7 @@
         4750,
         -450
       ],
-      "weir": "weir"
+      "source": "weir"
     },
     {
       "type": "passage",

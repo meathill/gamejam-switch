@@ -16,6 +16,11 @@ const DRAW_WIDTH := 110.0
 	set(value):
 		is_enabled = value
 		queue_redraw()
+## 自定义贴图；为 null 时不绘制（只保留可爬的功能，比如原画里已经有梯子）
+@export var texture: Texture2D = TEXTURE:
+	set(value):
+		texture = value
+		queue_redraw()
 
 var _is_climbing: bool = false
 
@@ -62,4 +67,5 @@ func _draw() -> void:
 		if Engine.is_editor_hint():
 			draw_rect(Rect2(-50, -height, 100, height), Color(RAIL_COLOR, 0.25), false, 3.0)
 		return
-	draw_texture_rect(TEXTURE, Rect2(-DRAW_WIDTH / 2.0, -height - 20.0, DRAW_WIDTH, height + 20.0), false)
+	if texture:
+		draw_texture_rect(texture, Rect2(-DRAW_WIDTH / 2.0, -height - 20.0, DRAW_WIDTH, height + 20.0), false)

@@ -32,6 +32,8 @@ const TOP_BAND_HEIGHT := 40.0
 
 ## 隐藏的平台：运行时不显示、没有碰撞，直到联动 reveal
 @export var is_hidden: bool = false
+## 只要碰撞不绘制（垫在原画地形下面的隐形块）
+@export var is_invisible: bool = false
 
 var _collision: CollisionShape2D
 
@@ -69,6 +71,8 @@ func _rebuild() -> void:
 
 
 func _draw() -> void:
+	if is_invisible:
+		return
 	if texture:
 		TextureDraw.draw_world_tiled(self, texture, Rect2(Vector2.ZERO, size))
 	else:

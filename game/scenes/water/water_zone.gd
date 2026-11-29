@@ -40,6 +40,8 @@ const BASIN_COLOR := Color(0.15, 0.14, 0.24)
 @export var dock_positions: PackedFloat32Array = PackedFloat32Array()
 ## 只能冻结浅水（地下深水冻不住）
 @export var shallow_freeze_only: bool = false
+## 冻雨：下雨直接结冰不涨水（冰川环境）
+@export var is_freezing_rain: bool = false
 ## 急流：浅水液态也会把小猫冲走
 @export var is_rapid: bool = false
 ## 追加到状态文字末尾的说明（如「下雨会让水尺 +1」）
@@ -128,6 +130,8 @@ func get_status_text() -> String:
 	parts.append("冰面" if is_frozen else "液态")
 	if is_polluted:
 		parts.append("污染")
+	if is_freezing_rain:
+		parts.append("冻雨")
 	var rafts := get_rafts().size()
 	if rafts > 0:
 		parts.append("浮箱 ×%d" % rafts)
@@ -164,7 +168,7 @@ func is_busy() -> bool:
 func apply_weather(weather: Weather.Type, direction: int = 0) -> WaterRules.Result:
 	if _is_busy:
 		return WaterRules.Result.new(false, get_state(), WaterRules.Reason.BUSY)
-	var result := WaterRules.apply(weather, get_state(), shallow_freeze_only)
+	var result := WaterRules.apply(weather, get_state(), shallow_freeze_only, is_freezing_rain)
 	if not result.is_success:
 		return result
 	if weather == Weather.Type.WIND:

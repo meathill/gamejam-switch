@@ -28,14 +28,16 @@ static func link(node: Node2D, entry: Dictionary, nodes: Dictionary[String, Node
 				field.wheel = nodes[entry["wheel"]]
 				field.wheel.add_pipe(field.irrigation_gear, field.position + Vector2(field.width / 2.0, field.depth))
 		"elevator":
-			(node as Elevator).wheel = nodes[entry["wheel"]]
+			if entry.has("wheel"):
+				(node as Elevator).wheel = nodes[entry["wheel"]]
 		"pump":
 			if entry.has("wheel"):
 				(node as Pump).wheel = nodes[entry["wheel"]]
 		"gauge":
-			(node as Gauge).weir = nodes[entry["weir"]]
+			(node as Gauge).source = nodes[entry["source"]]
 		"telescope":
-			(node as Telescope).spot = nodes[entry["spot"]]
+			if entry.has("spot"):
+				(node as Telescope).spot = nodes[entry["spot"]]
 		"weir":
 			var weir := node as Weir
 			var safe_points: Array[Dictionary] = []
@@ -57,6 +59,7 @@ static func _create_by_type(entry: Dictionary) -> Node2D:
 			if entry.has("top_color"):
 				block.top_color = LevelData.to_color(entry["top_color"])
 			block.is_hidden = entry.get("hidden", false)
+			block.is_invisible = entry.get("invisible", false)
 			return block
 		"art_layer":
 			var art := ArtLayer.new()
@@ -87,6 +90,7 @@ static func _create_by_type(entry: Dictionary) -> Node2D:
 			zone.is_polluted = entry.get("polluted", false)
 			zone.dock_positions = PackedFloat32Array(entry.get("docks", []))
 			zone.shallow_freeze_only = entry.get("shallow_freeze_only", false)
+			zone.is_freezing_rain = entry.get("freezing_rain", false)
 			zone.is_rapid = entry.get("rapid", false)
 			zone.status_note = entry.get("status_note", "")
 			zone.draw_basin = entry.get("basin", true)
@@ -123,6 +127,7 @@ static func _create_by_type(entry: Dictionary) -> Node2D:
 				npc.texture = load(entry["texture"])
 			npc.dialogue = entry.get("dialogue", "")
 			npc.is_flipped = entry.get("flip", false)
+			npc.is_hidden = entry.get("hidden", false)
 			return npc
 		"planting_spot":
 			var spot := PlantingSpot.new()
@@ -149,11 +154,18 @@ static func _create_by_type(entry: Dictionary) -> Node2D:
 			var elevator := Elevator.new()
 			elevator.travel = entry["travel"]
 			elevator.power_gear = entry.get("gear", 2)
+			elevator.style = Elevator.Style[(entry.get("style", "farm") as String).to_upper()]
+			elevator.start_bottom = entry.get("start_bottom", false)
+			if entry.has("platform_texture"):
+				elevator.platform_texture = load(entry["platform_texture"])
 			return elevator
 		"ladder":
 			var ladder := Ladder.new()
 			ladder.height = entry["height"]
 			ladder.is_enabled = entry.get("enabled", false)
+			# "texture" 写路径用该贴图，写 "" 不绘制，不写用默认 farm 梯子
+			if entry.has("texture"):
+				ladder.texture = null if (entry["texture"] as String).is_empty() else load(entry["texture"])
 			return ladder
 		"pump":
 			var pump := Pump.new()
@@ -214,7 +226,8 @@ static func _create_by_type(entry: Dictionary) -> Node2D:
 			spot.display_name = entry["name"]
 			spot.size = LevelData.to_vector(entry["size"])
 			spot.status = entry.get("status", "")
-			spot.view = LevelData.to_rect(entry["view"])
+			if entry.has("view"):
+				spot.view = LevelData.to_rect(entry["view"])
 			for key: String in entry["accepts"]:
 				spot.accepts.append(Weather.from_key(key))
 			return spot
@@ -228,7 +241,32 @@ static func _create_by_type(entry: Dictionary) -> Node2D:
 		"gauge":
 			return Gauge.new()
 		"telescope":
-			return Telescope.new()
+			var scope := Telescope.new()
+			scope.display_name = entry.get("name", "")
+			scope.zoom = entry.get("zoom", 1.0)
+			if entry.has("view"):
+				scope.view_point = LevelData.to_vector(entry["view"])
+			return scope
+		"glacier":
+			return Glacier.new()
+		"floe":
+			var floe := Floe.new()
+			floe.width = entry.get("width", floe.width)
+			floe.amplitude = entry.get("amplitude", floe.amplitude)
+			floe.period = entry.get("period", floe.period)
+			floe.phase = entry.get("phase", floe.phase)
+			floe.display_name = entry.get("name", "")
+			if entry.has("texture"):
+				floe.texture = load(entry["texture"])
+			return floe
+		"slide":
+			var slide := Slide.new()
+			slide.path = _to_path(entry["path"])
+			slide.stops = PackedInt32Array(entry.get("stops", []))
+			slide.speed = entry.get("speed", slide.speed)
+			if entry.has("companion"):
+				slide.companion = load(entry["companion"])
+			return slide
 		"weir":
 			var weir := Weir.new()
 			weir.boards = _to_path(entry["boards"])
@@ -244,7 +282,9 @@ static func _create_by_type(entry: Dictionary) -> Node2D:
 			hint.touch_text = entry.get("touch_text", "")
 			return hint
 		"checkpoint":
-			return Checkpoint.new()
+			var checkpoint := Checkpoint.new()
+			checkpoint.is_flag_drawn = entry.get("flag", true)
+			return checkpoint
 	return null
 
 

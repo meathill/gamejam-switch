@@ -18,7 +18,7 @@ extends RefCounted
 ## 从后往前绘制
 const LAYERS: Array[String] = ["background", "terrain", "water", "props", "signs", "checkpoints", "front"]
 
-## 不需要 target 的动作
+## 不需要 target 的动作（focus 可写可选的 zoom，默认 1.0）
 const GLOBAL_ACTIONS: Dictionary[String, Array] = {
 	"message": ["text"],
 	"warning": ["text"],
@@ -60,7 +60,11 @@ const TYPES: Dictionary[String, Dictionary] = {
 		"actions": { "rescue": [] },
 		"conditions": { "is": ["rescued"] },
 	},
-	"npc": { "required": ["pos", "name"], "layer": "props" },
+	"npc": {
+		"required": ["pos", "name"],
+		"layer": "props",
+		"actions": { "reveal": [], "hide": [], "cheer": [] },
+	},
 	"planting_spot": { "required": ["pos"], "layer": "props", "events": ["cleared", "planted"] },
 	"waterwheel": { "required": ["pos"], "layer": "props", "events": ["gear_1", "gear_2", "gear_3"], "conditions": { "gear": [] } },
 	"field": {
@@ -72,10 +76,11 @@ const TYPES: Dictionary[String, Dictionary] = {
 		"conditions": { "is": ["restored", "dry", "waterlogged"] },
 	},
 	"elevator": {
-		"required": ["pos", "travel", "wheel"],
+		"required": ["pos", "travel"],
 		"refs": { "wheel": ["waterwheel"] },
 		"layer": "props",
 		"events": ["powered"],
+		"actions": { "wobble": [] },
 		"requires": true,
 	},
 	"ladder": { "required": ["pos", "height"], "layer": "props", "actions": { "enable": [] }, "requires": true },
@@ -104,19 +109,35 @@ const TYPES: Dictionary[String, Dictionary] = {
 		"requires": true,
 	},
 	"weather_spot": {
-		"required": ["pos", "size", "name", "accepts", "view"],
+		"required": ["pos", "size", "name", "accepts"],
 		"layer": "props",
-		"events": ["rain", "wind", "snow", "sun"],
+		"events": ["rain", "wind", "snow", "sun", "refused"],
 		"actions": { "unblock": ["weather"], "block": ["weather", "reason"] },
+		"requires": true,
 	},
-	"gauge": { "required": ["pos", "weir"], "refs": { "weir": ["weir"] }, "layer": "props" },
-	"telescope": { "required": ["pos", "spot"], "refs": { "spot": ["weather_spot"] }, "layer": "props" },
+	"gauge": { "required": ["pos", "source"], "refs": { "source": ["weir", "glacier"] }, "layer": "props" },
+	"telescope": { "required": ["pos"], "refs": { "spot": ["weather_spot"] }, "layer": "props" },
 	"weir": {
 		"required": ["pos", "boards", "safe_points"],
 		"layer": "props",
 		"events": ["stage_1", "stage_2", "stage_3", "pressure_warning", "collapsed", "recovered"],
 		"actions": { "add_pressure": [], "recover": [] },
 		"conditions": { "stage": [], "is": ["collapsed", "stable"] },
+	},
+	"glacier": {
+		"required": ["pos"],
+		"layer": "props",
+		"events": ["stage_1", "stage_2", "stage_3", "pressure_warning", "collapsed", "recovered"],
+		"actions": { "advance": ["stage"], "add_pressure": [] },
+		"conditions": { "stage": [] },
+	},
+	"floe": { "required": ["pos"], "layer": "props", "events": ["frozen"] },
+	"slide": {
+		"required": ["pos", "path"],
+		"layer": "props",
+		"events": ["departed", "stop_1", "stop_2", "stop_3", "arrived"],
+		"actions": { "resume": [] },
+		"requires": true,
 	},
 	"goal": { "required": ["pos"], "layer": "props" },
 	"sign": { "required": ["pos", "text"], "layer": "signs" },

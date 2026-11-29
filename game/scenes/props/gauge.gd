@@ -1,7 +1,8 @@
 @tool
 class_name Gauge
 extends Node2D
-## 场景水尺：水尺杆 + 5 格灯，显示堰的压力（和 HUD 水尺同步）。原点在杆底中点。
+## 场景水尺：水尺杆 + 5 格灯，显示压力源（堰 / 冰川）的压力（和 HUD 水尺同步）。原点在杆底中点。
+## source 用鸭子类型：要有 pressure_changed 信号和 pressure 属性。
 
 const POLE_TEXTURE := preload("res://assets/sprites/valley/gauge_pole.png")
 const POLE_HEIGHT := 300.0
@@ -11,7 +12,8 @@ const LIT_COLOR := Color(0.45, 0.75, 1.0)
 const DANGER_COLOR := Color(1.0, 0.45, 0.4)
 const OFF_COLOR := Color(0.2, 0.22, 0.28)
 
-var weir: Weir
+## 压力源（Weir / Glacier），关卡数据里用 "source" 引用
+var source: Node
 var _pressure: int = 0:
 	set(value):
 		_pressure = value
@@ -19,10 +21,10 @@ var _pressure: int = 0:
 
 
 func _ready() -> void:
-	if Engine.is_editor_hint() or not weir:
+	if Engine.is_editor_hint() or not source:
 		return
-	weir.pressure_changed.connect(_on_pressure_changed)
-	_pressure = weir.pressure
+	source.connect("pressure_changed", _on_pressure_changed)
+	_pressure = source.get("pressure")
 
 
 func _on_pressure_changed(value: int) -> void:

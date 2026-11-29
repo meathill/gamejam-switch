@@ -186,7 +186,8 @@ scenes/effects/ Backdrop（按关卡配置的远景）、RainOverlay、WeatherEf
 
 ### 5.5 关卡数据（`game/data/levels/`）
 
-- `levels.json` 列出关卡顺序；`<id>.json` = 元数据（`chapter`、`title`、`intro_dialogue`、`outro_dialogue`、`complete_text`、`camera_limits`、`player_start`、`underground_y`、`backdrop`、`intro_focus`）+ `objects[]`。`intro_focus` 形如 `[[x, y, seconds], ...]`，开场对白结束后让镜头依次停留看这些位置。
+- `levels.json` 列出关卡顺序；`<id>.json` = 元数据（`chapter`、`title`、`intro_dialogue`、`outro_dialogue`、`complete_text`、`camera_limits`、`player_start`、`underground_y`、`backdrop`、`intro_focus`、`art`）+ `objects[]`。`intro_focus` 形如 `[[x, y, seconds, zoom?], ...]`，开场对白结束后让镜头依次停留看这些位置（第 4 个元素是可选的镜头缩放）。
+- `art: { "manifest": "glacier", "hidden": ["name", ...] }` 表示本关用原画当关卡：`LevelData` 读 `data/level_art/<manifest>.json`（`pnpm run level-art` 生成），把每层转成 `art_layer` 对象插在 `objects[]` 最前面——`id` 是去掉 `NN_` 前缀的图层名（`18_lift_g` → `lift_g`），`hidden` 里的图层初始隐藏且无碰撞，可用联动 reveal。
 - 每个对象有 `type`，可选 `id`，坐标都是 `[x, y]`，颜色是 `[r, g, b]` 或 `"#rrggbb"`。各类型的必填字段、引用字段、所在图层见 `scripts/level_schema.gd`，字段到节点属性的映射见 `level_object_factory.gd`。
 - `LevelMap` 先在场景树外生成所有节点并连接引用（浮箱挂到水域下），再整层加入场景树，保证各节点 `_ready` 时引用已就绪。
 - 新增类型：`LevelSchema.TYPES` 登记 → 工厂加 `create`/`link` 分支 → 需要时在 `LevelData._validate_object` 加专属校验。
@@ -215,21 +216,33 @@ scenes/effects/ Backdrop（按关卡配置的远景）、RainOverlay、WeatherEf
 | fan / dark_zone                          | started / lit                                                          | —                                                                           | is: running / lit                                             |
 | block / fog / ladder / weather_rule_area | —                                                                      | reveal、hide / clear / enable / enable、disable                             | —                                                             |
 | decor                                    | —                                                                      | reveal、hide                                                                | —                                                             |
-| elevator / seed_cart / planting_spot     | powered / departed、arrived / cleared、planted                         | —                                                                           | —                                                             |
+| elevator                                 | powered                                                                | wobble（未通电时抖动，通电自停）                                            | —                                                             |
+| seed_cart / planting_spot                | departed、arrived / cleared、planted                                   | —                                                                           | —                                                             |
 | gondola                                  | departed / arrived                                                     | —                                                                           | —                                                             |
 | evacuee                                  | rescued / arrived                                                      | rescue、evacuate                                                            | is: rescued / arrived                                         |
 | passage                                  | —                                                                      | enable、disable                                                             | —                                                             |
-| weather_spot                             | rain / wind / snow / sun                                               | unblock、block                                                              | —                                                             |
+| weather_spot                             | rain / wind / snow / sun / refused                                     | unblock、block                                                              | —                                                             |
 | gauge                                    | —                                                                      | —                                                                           | —                                                             |
 | checkpoint                               | reached                                                                | —                                                                           | —                                                             |
 | telescope                                | —                                                                      | —                                                                           | —                                                             |
 | weir                                     | stage_1 / stage_2 / stage_3 / pressure_warning / collapsed / recovered | add_pressure、recover                                                       | stage: 1~3、is: collapsed / stable                            |
+| glacier                                  | stage_1 / stage_2 / stage_3 / pressure_warning / collapsed / recovered | advance（stage）、add_pressure                                              | stage: 1~3                                                    |
+| art_layer                                | —                                                                      | reveal、hide                                                                | —                                                             |
+| npc                                      | —                                                                      | reveal、hide、cheer（原地小跳循环）                                         | —                                                             |
+| floe                                     | frozen                                                                 | —                                                                           | —                                                             |
+| slide                                    | departed / stop_1~3 / arrived                                          | resume                                                                      | —                                                             |
 
-其他常用可选字段：water 的 `rapid`（急流，浅水也危险）、`status_note`（状态栏附加说明）、`basin`（为 false 时不画池底深色底板，地形直接托底的关卡用）；decor 的 `hidden`（初始隐藏，reveal 显现）；planting_spot 的 `objective: true`（种下计入「种植」目标）。
+其他常用可选字段：water 的 `rapid`（急流，浅水也危险）、`freezing_rain`（冻雨，下雨直接结冰不涨水，状态栏追加「冻雨」）、`status_note`（状态栏附加说明）、`basin`（为 false 时不画池底深色底板，地形直接托底的关卡用）；decor/npc 的 `hidden`（初始隐藏，reveal 显现）；block 的 `invisible: true`（只要碰撞不绘制）；checkpoint 的 `flag: false`（不画自带小旗）；ladder 的 `texture`（路径换贴图，`""` 只爬不画）；planting_spot 的 `objective: true`（种下计入「种植」目标）。
+
+`elevator` 的 `wheel` 可选：没有时供电 = `requires` 全部满足（不满足时按互动键由 Interactable 提示原因），第一次满足发 `powered`；`style: "farm" | "ice"`（ice 不画井筒钢缆顶梁和灯，平台用 `platform_texture`，ice 默认 `assets/levels/glacier/18_lift_g.png`）；`start_bottom: true` 初始停在井底；联动 `wobble` 让未通电的平台上下抖动，通电自停。
+
+`floe` 是浮冰平台（`pos` = 顶面中点基准）：按 `sin(TAU*(t/period+phase))*amplitude` 上下浮动（默认宽 220 / 振幅 90 / 周期 2.4s），下雨冻住后停住发 `frozen`；其他天气按浮冰语义拒绝。`slide` 是滑降（`path` 世界坐标点列，`stops` 是停靠下标）：按 E 滑行，停靠时解锁输入但锁移动（`Player.is_move_locked`，此时允许不在地面施放），联动 `resume` 继续，终点发 `arrived`；可选 `companion` 贴图跟在身后，滑行中脚下画简易冰橇。
 
 `evacuee` 的路线字段 `rescue_path` / `raft_rescue_path` / `evacuate_path` / `arrive_path` 都是世界坐标点列，两点间平走（匀速 220），有落差自动按抛物线跳（`WalkPath`）；某个点写成 `[x, y, "jump"]` 表示同高也强制跳（比如跳过一段水面）。`raft_rescue_path` 是木排解法的获救路线，由 rescue 联动写 `"route": "raft"` 选用（木排甲板高度与冰面不同，要分开写）。每个点都必须落在实际表面上（地形顶面、冰面或木排）。
 
-`weather_spot` 是远程天气目标：选中范围（`pos`/`size`）本身不画任何东西，真实地点由必填的 `view: [x, y, w, h]` 指定——特效落在 view 顶边，施放成功镜头切到 view 中心停 3 秒再回来（特效等镜头补间 `Level.FOCUS_PAN_SECONDS` 到位后才生成；view 焦点先于联动入队，涨到 5 格时先看原因再看溃泄）。`telescope` 是望远镜（必填 `spot` 引用 weather_spot）：按 E 镜头切到该 spot 的 view 中心一直看、再按 E 返回，看的时候小猫锁输入不能动也不能施放（`GameState.lookout_started/ended`，Level 把镜头锁在世界坐标上）。`ridge` 是无碰撞的远山剪影（background 层）：必填 `points` 多边形，可选 `color` 和 `snow_y`（该 y 以上用 `Geometry2D.intersect_polygons` 截出积雪带）。
+`weather_spot` 是远程天气目标：选中范围（`pos`/`size`）本身不画任何东西；有 `view: [x, y, w, h]` 时特效落在 view 顶边，施放成功镜头切到 view 中心停 3 秒再回来（特效等镜头补间 `Level.FOCUS_PAN_SECONDS` 到位后才生成；view 焦点先于联动入队，涨到 5 格时先看原因再看溃泄）；没有 view 时不切镜头，特效落在自身范围顶边并立即生成。`weather_spot` 支持 `requires`：施放先查 accepts 再查前置，不满足发 `refused` 事件并拒绝。`telescope` 是望远镜：`spot`（引用带 view 的 weather_spot）和 `view: [x, y]` 二选一，可选 `zoom`（看的时候拉远）和 `name`（动作名「望远镜：name」）：按 E 镜头切到目标一直看、再按 E 返回，看的时候小猫锁输入不能动也不能施放（`GameState.lookout_started/ended`，Level 把镜头锁在世界坐标上）。`ridge` 是无碰撞的远山剪影（background 层）：必填 `points` 多边形，可选 `color` 和 `snow_y`（该 y 以上用 `Geometry2D.intersect_polygons` 截出积雪带）。
+
+`glacier` 是冰川水压节点（不可见，`pos` 只是挂载点）：规则在 `scripts/glacier_rules.gd`——联动 `advance`（`stage`）按序解锁 1→2→3，每次解锁压力重置到该 stage 的安全基准 `BASELINE`；`add_pressure` 涨压（3 秒冷却），4 格发 `pressure_warning`、5 格 `collapsed` 并 `GameState.request_shake`（镜头震动 + HUD 闪红），2 秒后小猫回检查点、压力回基准发 `recovered`，已解锁的保留。gauge 的 `source` 可引用 `weir` 或 `glacier`（鸭子类型：`pressure_changed` 信号 + `pressure` 属性）；HUD 水尺标签由 `GameState.set_gauge` 的第三个参数定（堰「水尺」、冰川「水压」）。镜头支持 zoom：`request_focus` / `lookout_started` / 全局动作 `focus` / `intro_focus` 第 4 个元素都可带 zoom，补间期间 offset 和 zoom 并行，看完回 1；震动（`request_shake`）的随机偏移量单独叠加在基准 offset 上，不和 focus 补间互踩（`_camera_base` 已按 zoom 换算）。
 
 #### 前置条件 `requires`
 

@@ -98,6 +98,22 @@ func test_weather_cycle_wraps() -> void:
 	assert_eq(Weather.cycle(Weather.Type.RAIN, -1), Weather.Type.SUN)
 
 
+func test_freezing_rain_freezes_instead_of_raising() -> void:
+	var state := WaterState.new(1)
+	var result := WaterRules.apply(Weather.Type.RAIN, state, false, true)
+	assert_true(result.is_success)
+	assert_eq(result.state.level, 1, "水位不变")
+	assert_true(result.state.is_frozen)
+
+
+func test_freezing_rain_failures() -> void:
+	_assert_fail(WaterRules.apply(Weather.Type.RAIN, WaterState.new(1, true), false, true), WaterRules.Reason.ALREADY_FROZEN)
+	_assert_fail(WaterRules.apply(Weather.Type.RAIN, WaterState.new(0), false, true), WaterRules.Reason.NO_WATER)
+	_assert_fail(WaterRules.apply(Weather.Type.RAIN, WaterState.new(2, false, true), false, true), WaterRules.Reason.POLLUTED_NO_FREEZE)
+	# 冻雨只影响下雨：雪/日照照常
+	_assert_state(WaterRules.apply(Weather.Type.SUN, WaterState.new(2), false, true), 1, false)
+
+
 func test_shallow_freeze_only_rejects_deep_water() -> void:
 	var deep := WaterRules.apply(Weather.Type.SNOW, WaterState.new(2), true)
 	_assert_fail(deep, WaterRules.Reason.DEEP_NO_FREEZE)

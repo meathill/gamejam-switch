@@ -6,6 +6,8 @@ const TITLE_SCENE := "res://scenes/story/title.tscn"
 const COMPLETE_DELAY := 1.2
 ## 镜头短看别处时补间过去的时长；远程天气目标的特效延迟引用这个值
 const FOCUS_PAN_SECONDS := 0.4
+## 镜头震动的最大幅度（像素），随剩余时间线性衰减
+const SHAKE_PIXELS := 16.0
 
 @onready var map: LevelMap = $LevelMap
 @onready var _player: Player = $Player
@@ -19,6 +21,11 @@ var _is_focusing: bool = false
 ## focus 停留期间锁定的世界坐标；小猫在此期间被传送（如溃泄送安全点）时 offset 跟着补偿，镜头不跳
 var _focus_world: Vector2 = Vector2.ZERO
 var _focus_held: bool = false
+## 补间出的基准 offset（focus/lookout 的目标值）；实际 offset 还要叠震动，不能补间 _camera.offset 本身
+var _pan_offset: Vector2 = Vector2.ZERO
+var _shake_offset: Vector2 = Vector2.ZERO
+var _shake_left: float = 0.0
+var _shake_total: float = 0.0
 
 
 func _enter_tree() -> void:
@@ -50,6 +57,7 @@ func _ready() -> void:
 	GameState.focus_requested.connect(_on_focus_requested)
 	GameState.lookout_started.connect(_on_lookout_started)
 	GameState.lookout_ended.connect(_on_lookout_ended)
+	GameState.shake_requested.connect(_on_shake_requested)
 	if GameState.seen_intros.get(data.id, false):
 		return
 	GameState.seen_intros[data.id] = true
@@ -62,15 +70,22 @@ func _ready() -> void:
 	if data.intro_dialogue:
 		await _play_dialogue(data.intro_dialogue)
 	for entry: Array in data.intro_focus:
-		_focus_queue.append([Vector2(entry[0], entry[1]), entry[2]])
+		_focus_queue.append([Vector2(entry[0], entry[1]), entry[2], entry[3] if entry.size() > 3 else 1.0])
 	if not _focus_queue.is_empty():
 		await _play_queued_focus()
 	_set_gameplay_active(true)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _focus_held:
-		_camera.offset = _focus_world - _camera_base()
+		_pan_offset = (_focus_world - _camera_base()) * _camera.zoom.x
+	if _shake_left > 0.0:
+		_shake_left -= delta
+		var strength := SHAKE_PIXELS * clampf(_shake_left / _shake_total, 0.0, 1.0)
+		_shake_offset = Vector2(randf_range(-strength, strength), randf_range(-strength, strength))
+	elif _shake_offset != Vector2.ZERO:
+		_shake_offset = Vector2.ZERO
+	_camera.offset = _pan_offset + _shake_offset
 	_rain.visible = _player.global_position.y < data.underground_y
 
 
@@ -84,21 +99,22 @@ func _set_gameplay_active(active: bool) -> void:
 	_touch_controls.is_active = active
 
 
-func _on_focus_requested(focus_position: Vector2, seconds: float) -> void:
-	_focus_queue.append([focus_position, seconds])
+func _on_focus_requested(focus_position: Vector2, seconds: float, zoom: float) -> void:
+	_focus_queue.append([focus_position, seconds, zoom])
 	if not _is_focusing:
 		_play_queued_focus()
 
 
-## 镜头短看某些位置：排队的请求依次补间过去并停留，全部看完才补回小猫
+## 镜头短看某些位置：排队的请求依次补间过去并停留，全部看完才补回小猫并把 zoom 拉回 1
 func _play_queued_focus() -> void:
 	_is_focusing = true
 	_set_gameplay_active(false)
 	while not _focus_queue.is_empty():
 		var request: Array = _focus_queue.pop_front()
 		var focus_position: Vector2 = request[0]
+		var zoom: float = request[2]
 		_focus_world = focus_position
-		await _pan_camera(focus_position - _camera_base())
+		await _pan_camera((focus_position - _camera_base()) * zoom, zoom)
 		_focus_held = true
 		await get_tree().create_timer(request[1]).timeout
 		_focus_held = false
@@ -108,10 +124,10 @@ func _play_queued_focus() -> void:
 
 
 ## 望远镜：不走定时 focus 队列，镜头锁在目标世界坐标直到 lookout_ended；触屏控件保持激活以便按互动键退出
-func _on_lookout_started(focus_position: Vector2, _hint: String) -> void:
+func _on_lookout_started(focus_position: Vector2, _hint: String, zoom: float) -> void:
 	_player.is_input_locked = true
 	_focus_world = focus_position
-	await _pan_camera(focus_position - _camera_base())
+	await _pan_camera((focus_position - _camera_base()) * zoom, zoom)
 	_focus_held = true
 
 
@@ -121,15 +137,24 @@ func _on_lookout_ended() -> void:
 	_player.is_input_locked = false
 
 
-## 不含 offset 的镜头中心：被关卡边界限住时（如 A 靠左边界）和小猫位置不同，focus 的 offset 要按它算
+func _on_shake_requested(seconds: float) -> void:
+	_shake_total = seconds
+	_shake_left = seconds
+
+
+## 不含 offset 的镜头锚点：被关卡边界限住时（如 A 靠左边界）和小猫位置不同，focus 的 offset 要按它算。
+## Camera2D 的屏幕中心 = 锚点 + offset / zoom，所以换算要除以 zoom
 func _camera_base() -> Vector2:
-	return _camera.get_screen_center_position() - _camera.offset
+	return _camera.get_screen_center_position() - _camera.offset / _camera.zoom
 
 
-func _pan_camera(offset: Vector2) -> void:
+## 镜头补间：基准 offset 和 zoom 并行；实际 offset = _pan_offset + 震动，由 _physics_process 写入
+func _pan_camera(offset: Vector2, zoom := 1.0) -> void:
 	var tween := create_tween()
 	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	tween.tween_property(_camera, "offset", offset, FOCUS_PAN_SECONDS).set_trans(Tween.TRANS_SINE)
+	tween.set_parallel()
+	tween.tween_property(self, "_pan_offset", offset, FOCUS_PAN_SECONDS).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(_camera, "zoom", Vector2.ONE * zoom, FOCUS_PAN_SECONDS).set_trans(Tween.TRANS_SINE)
 	await tween.finished
 
 

@@ -4,6 +4,7 @@ extends CanvasLayer
 
 const TOAST_SECONDS := 2.4
 
+var _root: Control
 var _weather_label: Label
 var _target_label: Label
 var _objective_label: Label
@@ -22,7 +23,7 @@ func _ready() -> void:
 	_build()
 	GameState.weather_changed.connect(func(_weather: Weather.Type) -> void: _refresh_weather())
 	GameState.target_changed.connect(_on_target_changed)
-	GameState.lookout_started.connect(func(_position: Vector2, hint: String) -> void:
+	GameState.lookout_started.connect(func(_position: Vector2, hint: String, _zoom: float) -> void:
 		_lookout_hint = hint
 		_refresh_target()
 	)
@@ -35,6 +36,7 @@ func _ready() -> void:
 	GameState.message_posted.connect(show_toast)
 	GameState.touch_mode_changed.connect(func(_enabled: bool) -> void: _refresh_weather())
 	GameState.gauge_changed.connect(func(_value: int, _maximum: int) -> void: _refresh_gauge())
+	GameState.shake_requested.connect(_on_shake)
 	_refresh_weather()
 	_on_target_changed(null)
 	_refresh_objectives()
@@ -83,13 +85,27 @@ func _refresh_gauge() -> void:
 	if not _gauge_label.visible:
 		return
 	var filled := "■".repeat(mini(GameState.gauge_value, GameState.gauge_max))
-	_gauge_label.text = "水尺 %s%s" % [filled, "□".repeat(maxi(GameState.gauge_max - GameState.gauge_value, 0))]
+	_gauge_label.text = "%s %s%s" % [GameState.gauge_label, filled, "□".repeat(maxi(GameState.gauge_max - GameState.gauge_value, 0))]
 	var is_critical := GameState.gauge_value >= GameState.gauge_max - 1
 	_gauge_label.add_theme_color_override("font_color", Color(1, 0.45, 0.4) if is_critical else Color(0.95, 0.95, 0.9))
 	if is_critical:
 		_gauge_tween = create_tween().set_loops()
 		_gauge_tween.tween_property(_gauge_label, "modulate:a", 0.25, 0.5)
 		_gauge_tween.tween_property(_gauge_label, "modulate:a", 1.0, 0.5)
+
+
+## 镜头震动时闪一层半透明红：连闪两下后淡出
+func _on_shake(_seconds: float) -> void:
+	var flash := ColorRect.new()
+	flash.color = Color(1.0, 0.3, 0.25, 0.0)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(flash)
+	var tween := create_tween()
+	for _flash in 2:
+		tween.tween_property(flash, "color:a", 0.35, 0.12)
+		tween.tween_property(flash, "color:a", 0.0, 0.18)
+	tween.tween_callback(flash.queue_free)
 
 
 func _refresh_weather() -> void:
@@ -112,15 +128,15 @@ func _refresh_target() -> void:
 
 
 func _build() -> void:
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(root)
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
 
 	var ring_box := VBoxContainer.new()
 	ring_box.position = Vector2(36, 28)
 	ring_box.add_theme_constant_override("separation", 6)
-	root.add_child(ring_box)
+	_root.add_child(ring_box)
 	ring_box.add_child(WeatherRing.new())
 	_weather_label = _make_label(26, HORIZONTAL_ALIGNMENT_CENTER)
 	ring_box.add_child(_weather_label)
@@ -132,7 +148,7 @@ func _build() -> void:
 	status_box.offset_top = 36
 	status_box.offset_bottom = 320
 	status_box.add_theme_constant_override("separation", 8)
-	root.add_child(status_box)
+	_root.add_child(status_box)
 	_objective_label = _make_label(32, HORIZONTAL_ALIGNMENT_RIGHT)
 	status_box.add_child(_objective_label)
 	_gauge_label = _make_label(32, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -146,7 +162,7 @@ func _build() -> void:
 	_target_label.offset_right = 600
 	_target_label.offset_top = -90
 	_target_label.offset_bottom = -40
-	root.add_child(_target_label)
+	_root.add_child(_target_label)
 
 	_toast_label = _make_label(34, HORIZONTAL_ALIGNMENT_CENTER)
 	_toast_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -154,7 +170,7 @@ func _build() -> void:
 	_toast_label.offset_right = 700
 	_toast_label.offset_top = 120
 	_toast_label.modulate.a = 0.0
-	root.add_child(_toast_label)
+	_root.add_child(_toast_label)
 
 
 func _make_label(font_size: int, alignment: HorizontalAlignment) -> Label:

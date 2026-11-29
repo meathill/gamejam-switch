@@ -13,13 +13,15 @@ signal weather_rules_changed
 ## 关卡里的机关、人物请求播放对白，由 Level 锁定操作并播放
 signal dialogue_requested(path: String)
 signal dialogue_finished
-## 场景水尺（堰的压力）变化；maximum 为 0 表示本关没有水尺
+## 场景水尺（堰/冰川的压力）变化；maximum 为 0 表示本关没有水尺
 signal gauge_changed(value: int, maximum: int)
-## 请求镜头短暂看向某个世界坐标，由 Level 锁定操作并依次播放
-signal focus_requested(position: Vector2, seconds: float)
+## 请求镜头短暂看向某个世界坐标，由 Level 锁定操作并依次播放；zoom 可拉远/拉近
+signal focus_requested(position: Vector2, seconds: float, zoom: float)
 ## 望远镜开始看向某个世界坐标 / 结束看（镜头切回小猫、解锁输入）；hint 在看的期间常驻底部状态栏
-signal lookout_started(position: Vector2, hint: String)
+signal lookout_started(position: Vector2, hint: String, zoom: float)
 signal lookout_ended
+## 请求镜头震动（如冰川溃冲），由 Level 播放并让 HUD 闪红
+signal shake_requested(seconds: float)
 
 const MESSAGE_COLOR := Color(0.95, 0.95, 0.9)
 const WARNING_COLOR := Color(1.0, 0.72, 0.55)
@@ -49,6 +51,8 @@ var is_interact_available: bool = false
 var gauge_value: int = 0
 ## 0 表示本关没有水尺
 var gauge_max: int = 0
+## 水尺的名称（堰是「水尺」，冰川是「水压」）
+var gauge_label: String = "水尺"
 ## 类别 → [已完成, 总数]
 var _objectives: Dictionary[String, Vector2i] = {}
 var _interact_sources: Dictionary[Node, bool] = {}
@@ -114,16 +118,22 @@ func reset_level() -> void:
 	current_weather = Weather.Type.RAIN
 	gauge_value = 0
 	gauge_max = 0
+	gauge_label = "水尺"
 
 
-func set_gauge(value: int, maximum: int) -> void:
+func set_gauge(value: int, maximum: int, label := "水尺") -> void:
 	gauge_value = value
 	gauge_max = maximum
+	gauge_label = label
 	gauge_changed.emit(value, maximum)
 
 
-func request_focus(focus_position: Vector2, seconds: float) -> void:
-	focus_requested.emit(focus_position, seconds)
+func request_focus(focus_position: Vector2, seconds: float, zoom := 1.0) -> void:
+	focus_requested.emit(focus_position, seconds, zoom)
+
+
+func request_shake(seconds: float) -> void:
+	shake_requested.emit(seconds)
 
 
 func register_objective(kind: String) -> void:

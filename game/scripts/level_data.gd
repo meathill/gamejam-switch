@@ -73,15 +73,19 @@ static func _art_layers(config: Dictionary) -> Array[Dictionary]:
 	assert(parsed is Dictionary, "原画清单读取失败：" + path)
 	var hidden: Array = config.get("hidden", [])
 	for layer: Dictionary in parsed["layers"]:
+		# 清单名保留 NN_ 排序前缀（如 18_lift_g），对象 id 和 art.hidden 用去掉前缀的名字（lift_g）
+		var layer_name: String = layer["name"]
+		var parts := layer_name.split("_", true, 1)
+		var object_id := parts[1] if parts.size() > 1 else layer_name
 		var entry := {
 			"type": "art_layer",
-			"id": layer["name"],
+			"id": object_id,
 			"layer": layer["layer"],
 			"chunks": layer["chunks"],
 		}
 		if layer.get("solid", false):
 			entry["polygons"] = layer["polygons"]
-		if hidden.has(layer["name"]):
+		if hidden.has(object_id):
 			entry["hidden"] = true
 		entries.append(entry)
 	return entries
@@ -198,10 +202,14 @@ func _validate_object(entry: Dictionary, label: String, types_by_id: Dictionary[
 		"passage":
 			if (entry.get("path", []) as Array).size() < 2:
 				errors.append("%s：path 至少要 2 个点" % label)
+		"slide":
+			_validate_slide(entry, label, errors)
 		"weather_spot":
 			for key: String in entry.get("accepts", []):
 				if not Weather.Type.has(key.to_upper()):
 					errors.append("%s：accepts 里的 \"%s\" 不是天气" % [label, key])
+		"telescope":
+			_validate_telescope(entry, label, errors)
 		"weir":
 			_validate_weir(entry, label, types_by_id, errors)
 
@@ -235,6 +243,27 @@ func _validate_raft(entry: Dictionary, label: String, errors: PackedStringArray)
 	)
 	if same_dock.size() > 1:
 		errors.append("%s：和其他浮箱停在同一个停靠点" % label)
+
+
+func _validate_slide(entry: Dictionary, label: String, errors: PackedStringArray) -> void:
+	var path := entry.get("path", []) as Array
+	if path.size() < 2:
+		errors.append("%s：path 至少要 2 个点" % label)
+	for stop: Variant in entry.get("stops", []):
+		if int(stop) <= 0 or int(stop) >= path.size():
+			errors.append("%s：stops 里的 %s 不是 path 的下标" % [label, stop])
+	if (entry.get("stops", []) as Array).size() > 3:
+		errors.append("%s：stops 最多 3 个（事件 stop_1~3）" % label)
+
+
+## telescope：spot 和 view 二选一；引用的 weather_spot 必须带 view
+func _validate_telescope(entry: Dictionary, label: String, errors: PackedStringArray) -> void:
+	if entry.has("spot") == entry.has("view"):
+		errors.append("%s：spot 和 view 必须二选一" % label)
+	elif entry.has("spot"):
+		var spot := find_object(entry["spot"])
+		if not spot.is_empty() and not spot.has("view"):
+			errors.append("%s：引用的 weather_spot 没有 view" % label)
 
 
 func _validate_weir(entry: Dictionary, label: String, types_by_id: Dictionary[String, String], errors: PackedStringArray) -> void:
@@ -305,8 +334,10 @@ func _validate_condition(condition: Dictionary, label: String, types_by_id: Dict
 		if int(value) < 1 or int(value) > FarmRules.GEAR_COUNT:
 			errors.append("%s：档位必须在 1~%d" % [label, FarmRules.GEAR_COUNT])
 	elif keys[0] == "stage":
-		if int(value) < 1 or int(value) > WeirRules.BOARD_COUNT:
-			errors.append("%s：堰板段数必须在 1~%d" % [label, WeirRules.BOARD_COUNT])
+		var is_weir := types_by_id[target] == "weir"
+		var max_stage := WeirRules.BOARD_COUNT if is_weir else GlacierRules.MAX_STAGE
+		if int(value) < 1 or int(value) > max_stage:
+			errors.append("%s：%s必须在 1~%d" % [label, "堰板段数" if is_weir else "节点段数", max_stage])
 	elif not allowed.has(value):
 		errors.append("%s：requires 里 %s 只能是 %s" % [label, keys[0], allowed])
 

@@ -53,10 +53,12 @@ class Result:
 		reason = failure_reason
 
 
-## shallow_freeze_only：只能冻结浅水（地下深水冻不住）
-static func apply(weather: Weather.Type, state: WaterState, shallow_freeze_only: bool = false) -> Result:
+## shallow_freeze_only：只能冻结浅水（地下深水冻不住）；freezing_rain：冻雨——下雨直接结冰不涨水
+static func apply(weather: Weather.Type, state: WaterState, shallow_freeze_only: bool = false, freezing_rain: bool = false) -> Result:
 	match weather:
 		Weather.Type.RAIN:
+			if freezing_rain:
+				return _apply_snow(state)
 			return _apply_rain(state)
 		Weather.Type.SNOW:
 			if shallow_freeze_only and not state.is_frozen and state.level >= MAX_LEVEL:

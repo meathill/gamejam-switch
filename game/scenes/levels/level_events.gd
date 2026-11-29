@@ -42,4 +42,4 @@ func _run(link: Dictionary) -> void:
 		"complete_level":
 			GameState.complete_level()
 		"focus":
-			GameState.request_focus(LevelData.to_vector(link["pos"]), link["seconds"])
+			GameState.request_focus(LevelData.to_vector(link["pos"]), link["seconds"], float(link.get("zoom", 1.0)))

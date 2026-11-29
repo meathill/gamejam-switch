@@ -1,8 +1,9 @@
 @tool
 class_name Telescope
 extends Interactable
-## 望远镜：按 E 使用后镜头切到所对远程天气目标（spot.view）的真实地点一直看，再按 E 返回。
-## 只用来看；看的时候小猫锁输入不能动也不能施放。原点在地面。
+## 望远镜：按 E 使用后镜头切到所看目标一直看，再按 E 返回。
+## 目标二选一（LevelData 校验）：spot 引用 weather_spot（用它的 view 中心），或直接写 view 世界坐标；
+## zoom 可选，看的时候按它拉远。看的时候小猫锁输入不能动也不能施放。原点在地面。
 
 ## 镜筒朝向右上仰角
 const TUBE_ANGLE := -0.62
@@ -12,15 +13,21 @@ const METAL := Color(0.32, 0.3, 0.38)
 const BRASS := Color(0.72, 0.58, 0.3)
 const BRASS_DARK := Color(0.5, 0.4, 0.22)
 
-## 所对的远程天气目标，关卡数据里用 "spot" 引用
+## 所对的远程天气目标，关卡数据里用 "spot" 引用（和 view 二选一）
 var spot: WeatherSpot
+## 直接看的世界坐标（关卡数据 "view: [x, y]"，和 spot 二选一）
+var view_point: Vector2 = Vector2.ZERO
+## 看的时候的拉远倍率（<1 是拉远）
+var zoom: float = 1.0
+## 动作名后缀（"望远镜：" + 它）；spot 空时用
+var display_name: String = ""
 var _is_looking := false
 
 
 func get_action_name() -> String:
 	if _is_looking:
 		return "返回"
-	return "望远镜：" + (spot.get_display_name() if spot else "")
+	return "望远镜：" + _get_name()
 
 
 func can_interact() -> bool:
@@ -30,11 +37,20 @@ func can_interact() -> bool:
 	return player == null or not player.is_input_locked
 
 
+func _get_name() -> String:
+	if display_name:
+		return display_name
+	return spot.get_display_name() if spot else ""
+
+
 func _interact() -> void:
 	_is_looking = not _is_looking
 	if _is_looking:
 		var back := GameState.pick_hint("按 E 返回", "点互动键返回")
-		GameState.lookout_started.emit(spot.get_view_center(), "%s：%s · %s" % [spot.get_display_name(), spot.status, back])
+		if spot:
+			GameState.lookout_started.emit(spot.get_view_center(), "%s：%s · %s" % [spot.get_display_name(), spot.status, back], zoom)
+		else:
+			GameState.lookout_started.emit(view_point, "%s · %s" % [display_name, back], zoom)
 	else:
 		GameState.lookout_ended.emit()
 		# 解锁在镜头补间完成后才发生，等解锁再刷新，不然提示要走出再走回检测区才出现

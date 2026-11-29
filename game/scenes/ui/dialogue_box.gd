@@ -15,6 +15,7 @@ const SPEAKER_NAMES: Dictionary[String, String] = {
 	"family": "老农的家人",
 	"keeper": "守河人",
 	"villager": "村民",
+	"watcher": "冰川守望人",
 }
 ## 文字框/姓名框是浅色水彩纸，文字用深色
 const SPEAKER_COLORS: Dictionary[String, Color] = {
@@ -25,6 +26,7 @@ const SPEAKER_COLORS: Dictionary[String, Color] = {
 	"family": Color(0.4, 0.3, 0.35),
 	"keeper": Color(0.3, 0.4, 0.45),
 	"villager": Color(0.4, 0.35, 0.3),
+	"watcher": Color(0.42, 0.52, 0.7),
 }
 const TEXT_COLOR := Color(0.23, 0.2, 0.16)
 const TEXT_BOX := preload("res://assets/ui/text_box.png")

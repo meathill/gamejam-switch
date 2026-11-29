@@ -1,12 +1,81 @@
 {
   "steps": [
-    { "teleport": [600, 2640] },
+    { "teleport": [1900, 3200] },
+    { "wait": 0.5 },
+
+    { "teleport": [3550, 3650] },
+    { "cast": "snow", "wait": 1.0 },
+    { "expect_water": "c_river", "frozen": true },
+
+    { "teleport": [4600, 3500] },
+    { "cast": "snow", "wait": 3.5 },
+    { "expect_prop": "glacier", "stage": 1 },
+    { "expect_prop": "glacier", "pressure": 2 },
+    { "expect_water": "b1_pool", "level": 0 },
+    { "expect_water": "c_river", "level": 1 },
+
+    { "teleport": [2000, 2620] },
+    { "walk": 1, "seconds": 1.5 },
+    { "expect_player_x_min": 2300 },
+
+    { "teleport": [2700, 2600] },
+    { "cast": "wind", "wait": 1.0 },
+
+    { "teleport": [4000, 2520] },
+    { "cast": "sun", "wait": 1.0 },
+
+    { "teleport": [6350, 2600] },
+    { "cast": "rain", "wait": 4.0 },
+    { "expect_prop": "glacier", "stage": 2 },
+    { "expect_prop": "glacier", "pressure": 1 },
+
+    { "teleport": [6697, 2640] },
+    { "wait": 0.5 },
+    { "interact": true },
+    { "wait": 4.0 },
+    { "expect_player": [6697, 1530] },
+
+    { "teleport": [5900, 1100] },
+    { "cast": "wind", "wait": 1.0 },
+
+    { "teleport": [4400, 1500] },
+    { "interact": true },
+    { "advance": 8 },
+    { "wait": 0.5 },
+
+    { "teleport": [3840, 1500] },
+    { "cast": "rain", "wait": 1.0 },
+    { "expect_prop": "floe_1", "is_frozen": true },
+    { "teleport": [3350, 1450] },
+    { "cast": "rain", "wait": 1.0 },
+    { "expect_prop": "floe_2", "is_frozen": true },
+    { "teleport": [3100, 1450] },
+    { "cast": "rain", "wait": 1.0 },
+    { "expect_prop": "floe_3", "is_frozen": true },
+
+    { "teleport": [3070, 1550] },
     { "interact": true },
     { "wait": 1.0 },
-    { "expect_prop": "watcher", "_is_rescued": true },
+    { "expect_player": [3070, 1368] },
 
-    { "teleport": [1000, 2600] },
-    { "wait": 1.0 },
+    { "teleport": [2700, 1600] },
+    { "teleport": [5100, 430] },
+    { "cast": "wind", "wait": 1.0 },
+    { "teleport": [4600, 380] },
+    { "cast": "sun", "wait": 5.5 },
+    { "expect_prop": "glacier", "stage": 3 },
+    { "expect_prop": "glacier", "pressure": 0 },
+
+    { "teleport": [4050, 500] },
+    { "wait": 0.5 },
+    { "interact": true },
+    { "wait": 4.5 },
+    { "expect_prop": "slide", "_is_stopped": true },
+    { "cast": "wind", "wait": 0.5 },
+    { "wait": 3.0 },
+    { "expect_prop": "slide", "_is_stopped": true },
+    { "cast": "snow", "wait": 0.5 },
+    { "wait": 14.0 },
     { "expect": { "complete": true } }
   ]
 }

@@ -1,0 +1,16 @@
+{
+  "complete": false,
+  "steps": [
+    { "teleport": [4000, 2520] },
+    { "cast": "sun", "wait": 1.0 },
+    { "expect_prop": "glacier", "pressure": 4 },
+    { "expect_prop": "glacier", "stage": 0 },
+
+    { "teleport": [6350, 2600] },
+    { "cast": "rain", "wait": 1.0 },
+    { "expect_prop": "glacier", "stage": 0 },
+    { "expect_prop": "gate_e", "visible": true },
+
+    { "expect": { "complete": false } }
+  ]
+}

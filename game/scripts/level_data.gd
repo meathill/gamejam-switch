@@ -159,7 +159,8 @@ func validate() -> PackedStringArray:
 	var objective_count := 0
 	for type in LevelSchema.OBJECTIVE_TYPES:
 		objective_count += count_type(type)
-	if objective_count == 0:
+	# 剧情通关关（如 level_04）没有救援类目标：只要通关方式是 complete_level 联动就允许
+	if objective_count == 0 and not has_cart_ending:
 		errors.append("没有任何通关目标（%s）" % ", ".join(LevelSchema.OBJECTIVE_TYPES))
 	if not Rect2(camera_limits).has_point(player_start):
 		errors.append("player_start 超出镜头范围")

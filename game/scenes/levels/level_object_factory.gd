@@ -244,6 +244,7 @@ static func _create_by_type(entry: Dictionary) -> Node2D:
 			var scope := Telescope.new()
 			scope.display_name = entry.get("name", "")
 			scope.zoom = entry.get("zoom", 1.0)
+			scope.is_drawn = entry.get("draw", true)
 			if entry.has("view"):
 				scope.view_point = LevelData.to_vector(entry["view"])
 			return scope

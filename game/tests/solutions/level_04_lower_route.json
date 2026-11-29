@@ -1,0 +1,35 @@
+{
+  "complete": false,
+  "steps": [
+    { "teleport": [3550, 3650] },
+    { "cast": "snow", "wait": 1.0 },
+    { "teleport": [4600, 3500] },
+    { "cast": "snow", "wait": 3.5 },
+    { "expect_prop": "glacier", "stage": 1 },
+
+    { "teleport": [4000, 2520] },
+    { "cast": "sun", "wait": 1.0 },
+    { "teleport": [6350, 2600] },
+    { "cast": "rain", "wait": 4.0 },
+    { "expect_prop": "glacier", "stage": 2 },
+
+    { "teleport": [6697, 2640] },
+    { "wait": 0.5 },
+    { "interact": true },
+    { "wait": 4.0 },
+    { "expect_player": [6697, 1530] },
+
+    { "teleport": [5850, 1800] },
+    { "cast": "sun", "wait": 1.0 },
+    { "expect_prop": "h_drift", "visible": false },
+
+    { "teleport": [5600, 1800] },
+    { "walk": -1, "seconds": 2.5 },
+    { "expect_player_x_min": 5000 },
+    { "teleport": [5100, 1500] },
+    { "walk": -1, "seconds": 1.5 },
+    { "expect_player_x_min": 4280 },
+
+    { "expect": { "complete": false } }
+  ]
+}

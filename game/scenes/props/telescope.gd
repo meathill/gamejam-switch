@@ -21,6 +21,8 @@ var view_point: Vector2 = Vector2.ZERO
 var zoom: float = 1.0
 ## 动作名后缀（"望远镜：" + 它）；spot 空时用
 var display_name: String = ""
+## 是否画自带的三脚架（原画里已经有望远镜时关掉）
+var is_drawn: bool = true
 var _is_looking := false
 
 
@@ -65,6 +67,8 @@ func _refresh_prompt_when_unlocked() -> void:
 
 
 func _draw() -> void:
+	if not is_drawn:
+		return
 	# 三脚架
 	for angle: float in [0.42, -0.42]:
 		draw_line(Vector2.ZERO, Vector2(sin(angle), -cos(angle)) * LEG_HEIGHT, METAL, 7.0)

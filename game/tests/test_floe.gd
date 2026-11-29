@@ -20,9 +20,10 @@ func test_floe_floats_then_freezes() -> void:
 	assert_true(result.is_success)
 	assert_signal_emitted_with_parameters(floe, "level_event", ["frozen"])
 	assert_true(floe.is_frozen)
-	var frozen_y := floe._body_y
+	await wait_seconds(Floe.FREEZE_SECONDS + 0.2)
+	assert_eq(floe._body_y, Floe.FROZEN_Y, "冻住后停在水面上方的固定高度")
 	await wait_physics_frames(10)
-	assert_eq(floe._body_y, frozen_y, "冻住后不再移动")
+	assert_eq(floe._body_y, Floe.FROZEN_Y, "冻住后不再移动")
 	assert_eq(floe.get_status_text(), "已冻住")
 
 

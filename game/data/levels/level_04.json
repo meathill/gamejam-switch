@@ -3,7 +3,7 @@
   "title": "冰川源头",
   "intro_dialogue": "res://data/dialogue/level_04_intro.json",
   "outro_dialogue": "res://data/dialogue/level_04_outro.json",
-  "complete_text": "第四关完成\n\n（占位文案，阶段 3 补正式文本）",
+  "complete_text": "第四关完成\n\n冰川源头的融水重新流动起来，三层冰窟里的水压都卸掉了。\n残缺的圆环，又亮起了一段。",
   "camera_limits": [0, 0, 7680, 4320],
   "player_start": [300, 2660],
   "backdrop": {
@@ -19,18 +19,602 @@
       }
     ]
   },
-  "art": { "manifest": "glacier" },
-  "underground_y": 5000,
+  "art": { "manifest": "glacier", "hidden": ["lift_g"] },
+  "underground_y": 0,
   "objects": [
+    { "type": "glacier", "id": "glacier", "pos": [100, 100] },
+
+    { "type": "npc", "id": "villager_1", "pos": [250, 2660], "name": "村民", "texture": "res://assets/sprites/npc/villager_1.png" },
+    { "type": "npc", "id": "villager_2", "pos": [420, 2660], "name": "村民", "texture": "res://assets/sprites/npc/villager_2.png" },
+    { "type": "npc", "id": "villager_3", "pos": [590, 2660], "name": "村民", "texture": "res://assets/sprites/npc/villager_3.png" },
+    { "type": "npc", "id": "dog", "pos": [760, 2660], "name": "狗", "texture": "res://assets/sprites/npc/dog.png" },
+    { "type": "npc", "id": "keeper", "pos": [1250, 2660], "name": "守河人", "texture": "res://assets/sprites/npc/keeper.png" },
+    { "type": "checkpoint", "id": "checkpoint_a", "pos": [1450, 2660] },
     {
-      "type": "resident",
+      "type": "telescope",
+      "pos": [980, 2660],
+      "name": "冰川全景",
+      "view": [3840, 2160],
+      "zoom": 0.45,
+      "draw": false
+    },
+    { "type": "gauge", "id": "gauge_a", "pos": [1620, 2660], "source": "glacier" },
+    {
+      "type": "sign",
+      "pos": [1600, 2660],
+      "text": "竖井 B 通往下层暗河。先下去，稳住最底层"
+    },
+
+    {
+      "type": "water",
+      "id": "b1_pool",
+      "pos": [1743, 3480],
+      "size": [414, 220],
+      "basin": false,
+      "name": "井底积水"
+    },
+    { "type": "block", "id": "b1_scaffold", "pos": [1720, 3280], "size": [440, 36], "color": "#cfe3f7" },
+    { "type": "checkpoint", "id": "checkpoint_b1", "pos": [1900, 3280] },
+    { "type": "ladder", "id": "ice_ladder", "pos": [2000, 3700], "height": 1000, "texture": "" },
+    { "type": "block", "id": "ledge_b2", "pos": [1940, 2700], "size": [240, 30], "invisible": true },
+
+    { "type": "checkpoint", "id": "checkpoint_c", "pos": [3041, 3707], "flag": false },
+    {
+      "type": "water",
+      "id": "c_river",
+      "pos": [3741, 3683],
+      "size": [680, 180],
+      "basin": false,
+      "name": "冰下暗河",
+      "blocked_weathers": { "sun": "暗河是冰川底下涌出来的水，晒不干" }
+    },
+    {
+      "type": "weather_rule_area",
+      "id": "c_no_wind",
+      "pos": [3450, 3200],
+      "size": [1250, 700],
+      "disabled": ["wind"],
+      "reason": "狭缝里不透风，风吹不起来"
+    },
+    {
+      "type": "sign",
+      "pos": [3350, 3707],
+      "text": "暗河又急又深。狭缝里不透风，得想别的办法过去"
+    },
+    {
+      "type": "weather_spot",
+      "id": "c_crack",
+      "name": "主裂隙",
+      "pos": [4420, 3350],
+      "size": [600, 520],
+      "accepts": ["snow", "rain", "sun"],
+      "status": "冰水正从裂隙里往外涌"
+    },
+    { "type": "decor", "id": "crack_open", "pos": [4360, 3595], "size": [50, 260], "color": "#2a3550" },
+    { "type": "decor", "id": "crack_sealed", "pos": [4360, 3595], "size": [50, 260], "color": "#e6f2ff", "hidden": true },
+    {
+      "type": "sign",
+      "pos": [5600, 3749],
+      "text": "暗河退下去了。往左走回竖井，冰梯能爬回中层"
+    },
+
+    { "type": "fog", "id": "d_fog", "pos": [2880, 2100], "size": [160, 660] },
+    {
+      "type": "weather_spot",
+      "id": "d_fog_spot",
+      "name": "冻雾",
+      "pos": [2450, 2150],
+      "size": [750, 650],
+      "accepts": ["wind"]
+    },
+    { "type": "block", "id": "d_ceiling", "pos": [3300, 2330], "size": [440, 60], "color": "#cfe3f7" },
+    {
+      "type": "weather_rule_area",
+      "id": "d_no_wind",
+      "pos": [3150, 2300],
+      "size": [750, 500],
+      "disabled": ["wind"],
+      "reason": "冰缝太矮，风灌不进来"
+    },
+    { "type": "checkpoint", "id": "checkpoint_e", "pos": [3170, 2690], "flag": false },
+    { "type": "gauge", "id": "gauge_e", "pos": [4150, 2600], "source": "glacier" },
+    {
+      "type": "weather_spot",
+      "id": "e_gate",
+      "name": "导流闸",
+      "pos": [3780, 2150],
+      "size": [520, 460],
+      "accepts": ["sun"],
+      "status": "闸口冻死了",
+      "requires": [{ "target": "glacier", "stage": 1 }]
+    },
+    {
+      "type": "decor",
+      "id": "e_meltwater",
+      "pos": [4080, 2648],
+      "size": [2340, 16],
+      "color": [0.6, 0.8, 1.0, 0.8],
+      "hidden": true
+    },
+
+    {
+      "type": "elevator",
+      "id": "g_lift",
+      "pos": [6697, 1530],
+      "travel": 1170,
+      "style": "ice",
+      "start_bottom": true,
+      "requires": [
+        {
+          "target": "glacier",
+          "stage": 2,
+          "hint": "冰台晃得厉害，站不上去——用冻雨把轨道冻住"
+        }
+      ]
+    },
+    { "type": "block", "id": "g_bridge", "pos": [6420, 2706], "size": [150, 30], "invisible": true },
+    {
+      "type": "weather_spot",
+      "id": "g_lock",
+      "name": "G 冰台轨道",
+      "pos": [6200, 2150],
+      "size": [800, 600],
+      "accepts": ["rain"],
+      "blocked_weathers": { "rain": "侧槽里还没有融水，冰台也还没浮起来" }
+    },
+
+    { "type": "block", "id": "h_step_u1", "pos": [6400, 1320], "size": [100, 14], "invisible": true },
+    { "type": "block", "id": "h_step_u2", "pos": [6360, 1240], "size": [70, 14], "invisible": true },
+    { "type": "fog", "id": "h_fog", "pos": [5850, 894], "size": [140, 300] },
+    {
+      "type": "weather_spot",
+      "id": "h_fog_spot",
+      "name": "遮光冰雾",
+      "pos": [5550, 700],
+      "size": [800, 500],
+      "accepts": ["wind"]
+    },
+    {
+      "type": "decor",
+      "id": "h_cave_roof",
+      "pos": [5560, 890],
+      "size": [640, 300],
+      "color": [0.25, 0.28, 0.45, 0.35],
+      "layer": "front"
+    },
+    {
+      "type": "weather_rule_area",
+      "id": "h_no_sun",
+      "pos": [5500, 700],
+      "size": [800, 600],
+      "disabled": ["sun"],
+      "reason": "冰洞顶上压着厚厚的蓝冰，阳光照不进来"
+    },
+    { "type": "block", "id": "h_drift", "pos": [5830, 1675], "size": [160, 200], "color": "#f2f6fb" },
+    { "type": "block", "id": "h_rim", "pos": [6898, 900], "size": [36, 1500], "invisible": true },
+    { "type": "block", "id": "b1_wall", "pos": [1620, 3200], "size": [100, 300], "invisible": true },
+    {
+      "type": "weather_spot",
+      "id": "h_drift_spot",
+      "name": "积雪坡",
+      "pos": [5600, 1450],
+      "size": [700, 450],
+      "accepts": ["sun"]
+    },
+    {
+      "type": "weather_rule_area",
+      "id": "h_no_snow",
+      "pos": [5450, 1300],
+      "size": [1000, 700],
+      "disabled": ["snow"],
+      "reason": "强风把雪片全吹散了，积不起来"
+    },
+    { "type": "sign", "pos": [6650, 1540], "text": "上路：遮光冰洞　下路：强风雪坡" },
+    { "type": "block", "id": "i_door", "pos": [5180, 1180], "size": [60, 380], "color": "#d5e8fb" },
+
+    { "type": "checkpoint", "id": "checkpoint_i", "pos": [4010, 1563], "flag": false },
+    {
+      "type": "npc",
       "id": "watcher",
-      "pos": [600, 2660],
+      "pos": [4450, 1563],
       "name": "冰川守望人",
       "texture": "res://assets/sprites/npc/watcher.png",
-      "thanks": "谢谢你，小猫！"
+      "dialogue": "res://data/dialogue/level_04_watcher.json"
     },
-    { "type": "goal", "pos": [1000, 2606], "house": false }
+
+    {
+      "type": "water",
+      "id": "j_lake",
+      "pos": [2865, 1650],
+      "size": [975, 172],
+      "basin": false,
+      "name": "上层冰湖",
+      "blocked_weathers": { "snow": "湖面浪太大，雪一落下就化了" }
+    },
+    {
+      "type": "floe",
+      "id": "floe_1",
+      "pos": [3600, 1640],
+      "width": 200,
+      "amplitude": 80,
+      "period": 2.4,
+      "phase": 0,
+      "texture": "res://assets/levels/glacier/25_ice_chunk_b.png"
+    },
+    {
+      "type": "floe",
+      "id": "floe_2",
+      "pos": [3350, 1640],
+      "width": 200,
+      "amplitude": 80,
+      "period": 2.4,
+      "phase": 0.33,
+      "texture": "res://assets/levels/glacier/25_ice_chunk_b.png"
+    },
+    {
+      "type": "floe",
+      "id": "floe_3",
+      "pos": [3100, 1640],
+      "width": 200,
+      "amplitude": 80,
+      "period": 2.4,
+      "phase": 0.66,
+      "texture": "res://assets/levels/glacier/25_ice_chunk_b.png"
+    },
+    {
+      "type": "ladder",
+      "id": "lake_ladder",
+      "pos": [3070, 1600],
+      "height": 250,
+      "enabled": true
+    },
+
+    {
+      "type": "weather_rule_area",
+      "id": "k_no_rain",
+      "pos": [3880, 100],
+      "size": [1450, 820],
+      "disabled": ["rain"],
+      "reason": "山顶太冷，雨滴直接冻成冰霰弹开了"
+    },
+    { "type": "gauge", "id": "gauge_k", "pos": [5060, 495], "source": "glacier" },
+    {
+      "type": "weather_spot",
+      "id": "k_door",
+      "name": "风门",
+      "pos": [4950, 150],
+      "size": [330, 400],
+      "accepts": ["wind"],
+      "requires": [{ "target": "glacier", "stage": 2 }]
+    },
+    { "type": "decor", "id": "k_door_closed", "pos": [5080, 335], "size": [40, 160], "color": "#93a8c4" },
+    { "type": "decor", "id": "k_door_open", "pos": [5040, 335], "size": [160, 40], "color": "#93a8c4", "hidden": true },
+    {
+      "type": "weather_spot",
+      "id": "k_lock",
+      "name": "源池冰锁",
+      "pos": [4300, 150],
+      "size": [620, 400],
+      "accepts": ["sun"],
+      "blocked_weathers": { "sun": "风门还卡着，阳光照不到冰锁" }
+    },
+    { "type": "decor", "id": "k_lock_ice", "pos": [4326, 450], "size": [543, 60], "color": "#e6f2ff" },
+    {
+      "type": "decor",
+      "id": "k_curtain",
+      "pos": [4530, 500],
+      "size": [290, 3340],
+      "color": [0.62, 0.82, 1.0, 0.55],
+      "hidden": true
+    },
+
+    {
+      "type": "slide",
+      "id": "slide",
+      "pos": [4050, 560],
+      "speed": 650,
+      "companion": "res://assets/sprites/npc/watcher.png",
+      "path": [
+        [4050, 560],
+        [3500, 380],
+        [2950, 700],
+        [2650, 880],
+        [2250, 1010],
+        [2080, 1050],
+        [1990, 1250],
+        [1990, 850],
+        [1650, 1000],
+        [1450, 1073]
+      ],
+      "stops": [3, 5],
+      "requires": [
+        { "target": "glacier", "stage": 3, "hint": "源池还没打开，冰道上全是乱冰" }
+      ]
+    },
+    {
+      "type": "weather_spot",
+      "id": "slide_gap",
+      "name": "断崖",
+      "pos": [2350, 600],
+      "size": [600, 500],
+      "accepts": ["wind"],
+      "status": "前面是断崖——吹一阵风托过去"
+    },
+    {
+      "type": "weather_spot",
+      "id": "slide_ice",
+      "name": "碎冰缺口",
+      "pos": [1800, 800],
+      "size": [500, 450],
+      "accepts": ["snow"],
+      "status": "冰道碎了一截——下雪铺平"
+    }
   ],
-  "links": []
+  "links": [
+    {
+      "when": "checkpoint_a",
+      "event": "reached",
+      "do": "focus",
+      "pos": [3840, 2160],
+      "seconds": 1.8,
+      "zoom": 0.45
+    },
+    {
+      "when": "checkpoint_a",
+      "event": "reached",
+      "do": "message",
+      "text": "看清了：先下竖井稳住暗河，再回中层引水，最后上山顶打开源池",
+      "delay": 2.6
+    },
+
+    { "when": "c_crack", "event": "snow", "do": "advance", "target": "glacier", "stage": 1 },
+    { "when": "c_crack", "event": "rain", "do": "add_pressure", "target": "glacier" },
+    { "when": "c_crack", "event": "sun", "do": "add_pressure", "target": "glacier" },
+    {
+      "when": "glacier",
+      "event": "collapsed",
+      "do": "set",
+      "target": "c_river",
+      "frozen": false
+    },
+    { "when": "glacier", "event": "stage_1", "do": "hide", "target": "crack_open" },
+    { "when": "glacier", "event": "stage_1", "do": "reveal", "target": "crack_sealed" },
+    { "when": "glacier", "event": "stage_1", "do": "lower", "target": "c_river" },
+    {
+      "when": "glacier",
+      "event": "stage_1",
+      "do": "set",
+      "target": "b1_pool",
+      "level": 0,
+      "seconds": 2
+    },
+    { "when": "glacier", "event": "stage_1", "do": "enable", "target": "ice_ladder", "delay": 1 },
+    {
+      "when": "glacier",
+      "event": "stage_1",
+      "do": "block",
+      "target": "c_crack",
+      "weather": "snow",
+      "reason": "裂隙已经封住了"
+    },
+    {
+      "when": "glacier",
+      "event": "stage_1",
+      "do": "block",
+      "target": "c_crack",
+      "weather": "rain",
+      "reason": "裂隙已经封住了"
+    },
+    {
+      "when": "glacier",
+      "event": "stage_1",
+      "do": "block",
+      "target": "c_crack",
+      "weather": "sun",
+      "reason": "裂隙已经封住了"
+    },
+    {
+      "when": "glacier",
+      "event": "stage_1",
+      "do": "message",
+      "text": "裂隙封住了！暗河退了一格，竖井井底的冰梯露出来了",
+      "delay": 0.5
+    },
+    {
+      "when": "glacier",
+      "event": "stage_1",
+      "do": "focus",
+      "pos": [2000, 3200],
+      "seconds": 2.5,
+      "delay": 0.5
+    },
+
+    { "when": "d_fog_spot", "event": "wind", "do": "clear", "target": "d_fog" },
+    {
+      "when": "d_fog_spot",
+      "event": "wind",
+      "do": "message",
+      "text": "风把冻雾吹散了"
+    },
+    {
+      "when": "d_fog_spot",
+      "event": "wind",
+      "do": "block",
+      "target": "d_fog_spot",
+      "weather": "wind",
+      "reason": "雾已经散了"
+    },
+
+    { "when": "e_gate", "event": "refused", "do": "add_pressure", "target": "glacier" },
+    { "when": "e_gate", "event": "sun", "do": "hide", "target": "gate_e" },
+    { "when": "e_gate", "event": "sun", "do": "reveal", "target": "e_meltwater" },
+    { "when": "e_gate", "event": "sun", "do": "wobble", "target": "g_lift" },
+    { "when": "e_gate", "event": "sun", "do": "unblock", "target": "g_lock", "weather": "rain" },
+    {
+      "when": "e_gate",
+      "event": "sun",
+      "do": "block",
+      "target": "e_gate",
+      "weather": "sun",
+      "reason": "导流闸已经开了"
+    },
+    {
+      "when": "e_gate",
+      "event": "sun",
+      "do": "message",
+      "text": "导流闸融开了！融水冲进 G 侧槽，冰台晃得厉害"
+    },
+    {
+      "when": "e_gate",
+      "event": "sun",
+      "do": "focus",
+      "pos": [6700, 2400],
+      "seconds": 2.5
+    },
+
+    { "when": "g_lock", "event": "rain", "do": "advance", "target": "glacier", "stage": 2 },
+    {
+      "when": "g_lock",
+      "event": "rain",
+      "do": "block",
+      "target": "g_lock",
+      "weather": "rain",
+      "reason": "冰台已经冻稳了"
+    },
+    { "when": "glacier", "event": "stage_2", "do": "hide", "target": "i_door" },
+    {
+      "when": "glacier",
+      "event": "stage_2",
+      "do": "message",
+      "text": "冻雨把冰台冻稳了！上层观测站的冰封大门也化开了"
+    },
+    {
+      "when": "glacier",
+      "event": "stage_2",
+      "do": "focus",
+      "pos": [5200, 1400],
+      "seconds": 2.5,
+      "delay": 0.4
+    },
+
+    { "when": "h_fog_spot", "event": "wind", "do": "clear", "target": "h_fog" },
+    {
+      "when": "h_fog_spot",
+      "event": "wind",
+      "do": "block",
+      "target": "h_fog_spot",
+      "weather": "wind",
+      "reason": "雾已经散了"
+    },
+    { "when": "h_drift_spot", "event": "sun", "do": "hide", "target": "h_drift" },
+    {
+      "when": "h_drift_spot",
+      "event": "sun",
+      "do": "message",
+      "text": "积雪化开了"
+    },
+    {
+      "when": "h_drift_spot",
+      "event": "sun",
+      "do": "block",
+      "target": "h_drift_spot",
+      "weather": "sun",
+      "reason": "积雪已经化开了"
+    },
+
+    { "when": "k_door", "event": "wind", "do": "hide", "target": "k_door_closed" },
+    { "when": "k_door", "event": "wind", "do": "reveal", "target": "k_door_open" },
+    { "when": "k_door", "event": "wind", "do": "unblock", "target": "k_lock", "weather": "sun" },
+    {
+      "when": "k_door",
+      "event": "wind",
+      "do": "block",
+      "target": "k_door",
+      "weather": "wind",
+      "reason": "风门已经对上了"
+    },
+    {
+      "when": "k_door",
+      "event": "wind",
+      "do": "message",
+      "text": "风门对上了！冰锁露了出来"
+    },
+    { "when": "k_lock", "event": "sun", "do": "advance", "target": "glacier", "stage": 3 },
+
+    { "when": "glacier", "event": "stage_3", "do": "hide", "target": "k_lock_ice" },
+    { "when": "glacier", "event": "stage_3", "do": "reveal", "target": "k_curtain" },
+    {
+      "when": "glacier",
+      "event": "stage_3",
+      "do": "focus",
+      "pos": [4670, 700],
+      "seconds": 1.5
+    },
+    {
+      "when": "glacier",
+      "event": "stage_3",
+      "do": "focus",
+      "pos": [4670, 2200],
+      "seconds": 1.5
+    },
+    {
+      "when": "glacier",
+      "event": "stage_3",
+      "do": "focus",
+      "pos": [4670, 3500],
+      "seconds": 1.5
+    },
+    {
+      "when": "glacier",
+      "event": "stage_3",
+      "do": "set",
+      "target": "j_lake",
+      "level": 1,
+      "seconds": 2
+    },
+    {
+      "when": "glacier",
+      "event": "stage_3",
+      "do": "message",
+      "text": "源池打开了！融水贯穿了三层冰窟"
+    },
+    {
+      "when": "glacier",
+      "event": "stage_3",
+      "do": "message",
+      "text": "冰道露出来了——到山顶左侧坐上冰橇",
+      "delay": 5
+    },
+
+    { "when": "slide", "event": "departed", "do": "hide", "target": "watcher" },
+    { "when": "slide", "event": "departed", "do": "message", "text": "抓紧了！" },
+    {
+      "when": "slide",
+      "event": "stop_1",
+      "do": "message",
+      "text": "前面是断崖！吹一阵风托过去"
+    },
+    { "when": "slide_gap", "event": "wind", "do": "resume", "target": "slide" },
+    {
+      "when": "slide",
+      "event": "stop_2",
+      "do": "message",
+      "text": "冰道碎了一截！下雪把缺口铺平"
+    },
+    { "when": "slide_ice", "event": "snow", "do": "resume", "target": "slide" },
+    { "when": "slide", "event": "arrived", "do": "cheer", "target": "villager_1" },
+    { "when": "slide", "event": "arrived", "do": "cheer", "target": "villager_2" },
+    { "when": "slide", "event": "arrived", "do": "cheer", "target": "villager_3" },
+    { "when": "slide", "event": "arrived", "do": "cheer", "target": "dog" },
+    { "when": "slide", "event": "arrived", "do": "cheer", "target": "keeper" },
+    {
+      "when": "slide",
+      "event": "arrived",
+      "do": "focus",
+      "pos": [2700, 1950],
+      "seconds": 4.5,
+      "zoom": 0.45
+    },
+    { "when": "slide", "event": "arrived", "do": "complete_level", "delay": 5.5 }
+  ]
 }

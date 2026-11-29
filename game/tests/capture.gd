@@ -8,6 +8,7 @@ var _output_dir: String
 var _scenario: String
 var _frame: int = 0
 var _steps: Array[Dictionary] = []
+var _hop := {}
 
 
 func _initialize() -> void:
@@ -35,6 +36,8 @@ func _physics_process(_delta: float) -> bool:
 	for step in _steps:
 		if step["frame"] == _frame:
 			_run(step)
+	if not _hop.is_empty():
+		_tick_floe_hop()
 	return _frame > int(_steps.back()["frame"])
 
 
@@ -76,6 +79,16 @@ func _run(step: Dictionary) -> void:
 		"call":
 			var obj: Node = current_scene.get("map").get_object(step["id"])
 			obj.callv(step["method"], step.get("args", []))
+		"floe_hop":
+			# 反应式跳浮冰：每物理帧读目标浮冰相位，预测 ~55 帧后的冰面高度再决定跳。
+			# 猫溺水重生回 checkpoint 后本步骤仍在，会自动重试直到 timeout。
+			_hop = {
+				"names": step.get("names", []),
+				"bank_x": float(step.get("bank_x", 0.0)),
+				"deadline": _frame + int(step.get("timeout", 1200)),
+				"jump_hold": 0,
+			}
+			_press("move_left", true)
 		"prop":
 			var obj2: Node = current_scene.get("map").get_object(step["id"])
 			obj2.set(step["prop"], step["value"])
@@ -95,6 +108,134 @@ func _press(action: String, pressed: bool) -> void:
 	event.action = action
 	event.pressed = pressed
 	Input.parse_input_event(event)
+
+
+func _stop_hop() -> void:
+	_hop = {}
+	_press("move_left", false)
+	_press("move_right", false)
+	_press("jump", false)
+
+
+func _tick_floe_hop() -> void:
+	var player: Node = current_scene.get_node_or_null("Player")
+	if player == null:
+		return
+	var cat: Vector2 = player.get("global_position")
+	if cat.x <= float(_hop["bank_x"]):
+		print("[capture] floe_hop done pos=%s frame=%d" % [cat, _frame])
+		_stop_hop()
+		return
+	if _frame > int(_hop["deadline"]):
+		print("[capture] floe_hop timeout pos=%s" % cat)
+		_stop_hop()
+		return
+	var hold := int(_hop["jump_hold"])
+	if hold > 0:
+		_hop["jump_hold"] = hold - 1
+		if hold - 1 == 0:
+			_press("jump", false)
+		return
+	if not player.call("is_on_floor"):
+		# 滞空时对准目标上方就松开方向键，让猫垂直落下，不然一跳会飞过头
+		_hop["was_air"] = true
+		var aim_x := float(_hop.get("aim_x", -99999.0))
+		if not _hop.get("box_logged", false):
+			_hop["box_logged"] = true
+			for child in player.get_children():
+				if child is CollisionShape2D:
+					print("[capture] player shape %s pos=%s" % [child.get("shape"), child.get("position")])
+		if cat.x < 3400.0:
+			var hits := ""
+			for index in range(player.call("get_slide_collision_count")):
+				var sc: KinematicCollision2D = player.call("get_slide_collision", index)
+				var c := sc.get_collider() as Node
+				if c != null:
+					hits += " %s(%s)@%s" % [c.get("name"), c.get_parent().get("name"), sc.get_position()]
+			var tops := ""
+			for floe_name in _hop["names"]:
+				var f: Node = current_scene.get("map").get_object(floe_name)
+				var top: float = f.get("global_position").y + sin(
+					TAU * (float(f.get("_time")) / float(f.get("period")) + float(f.get("phase")))
+				) * float(f.get("amplitude"))
+				tops += " %s=%.0f" % [floe_name, top]
+			print("[capture] hop air pos=%s vel=%s aim=%.0f%s hits:%s" % [cat, player.get("velocity"), aim_x, tops, hits])
+		if cat.x > aim_x:
+			_press("move_left", true)
+		else:
+			_press("move_left", false)
+		return
+	# 猫正踩着的那块浮冰算已到达（用滑碰 collider 判断，相邻浮冰距离太近靠 x 会误判）
+	var on_floe: Node = null
+	var collision_count: int = player.call("get_slide_collision_count")
+	for index in range(collision_count):
+		var collider := player.call("get_slide_collision", index).get_collider() as Node
+		if collider == null:
+			continue
+		var holder: Node = collider.get_parent()
+		for floe_name in _hop["names"]:
+			if holder == current_scene.get("map").get_object(floe_name):
+				on_floe = holder
+	if _hop.get("was_air", false):
+		_hop["was_air"] = false
+		print("[capture] hop land pos=%s on=%s" % [cat, on_floe.get("name") if on_floe else "other"])
+	# 列表里第一个在猫左边、且不是正踩着的浮冰是下一个落点；都用完了就直接跳岸
+	var target: Node = null
+	for floe_name in _hop["names"]:
+		var floe: Node = current_scene.get("map").get_object(floe_name)
+		if floe == on_floe:
+			continue
+		if cat.x - floe.get("global_position").x > 40.0:
+			target = floe
+			break
+	var jump := false
+	var aim_x := -99999.0
+	if target:
+		var dx: float = cat.x - target.get("global_position").x
+		if dx >= 340.0:
+			# 还在岸上还够不着浮冰，先走近起跳边
+			_press("move_left", true)
+			return
+		# 安全窗口：猫 ~0.3s 后掠过近缘时冰面要还在猫脚（~1620）以下，
+		# ~0.9s 落水时冰面要露出水线（1650）但不能太高（撞侧壁）——等效于挑浮冰刚上浮的窗口
+		var base_y: float = target.get("global_position").y
+		var elapsed: float = float(target.get("_time"))
+		var period: float = float(target.get("period"))
+		var phase: float = float(target.get("phase"))
+		var amplitude: float = float(target.get("amplitude"))
+		var top_cross := base_y + sin(TAU * ((elapsed + 0.35) / period + phase)) * amplitude
+		var top_land := base_y + sin(TAU * ((elapsed + 0.9) / period + phase)) * amplitude
+		# 冻住的浮冰固定在水线上方，随到随跳
+		jump = bool(target.get("is_frozen")) or (top_cross > 1650.0 and top_land >= 1600.0 and top_land <= 1649.0)
+		if jump:
+			print("[capture] floe pred cross=%.0f land=%.0f now=%.0f" % [top_cross, top_land, base_y + sin(TAU * (elapsed / period + phase)) * amplitude])
+		aim_x = target.get("global_position").x + 20.0
+	else:
+		if on_floe != null:
+			# 站上最后一块浮冰就走到 bank_x 收工——再往左是挂梯上台阶，不属于本段
+			if _frame % 60 == 0:
+				print("[capture] hop walkleft pos=%s" % cat)
+			_press("move_left", true)
+			return
+		else:
+			# 已在台阶踏面或岸上，步行往左就能到岸边
+			if _frame % 60 == 0:
+				print("[capture] hop walkleft pos=%s on_floor=%s" % [cat, player.call("is_on_floor")])
+			_press("move_left", true)
+			return
+	var hold_frames := 4
+	if target == null:
+		hold_frames = 15
+	if jump:
+		print("[capture] hop jump pos=%s target=%s" % [cat, target.get("name") if target else "stairs"])
+		_hop["aim_x"] = aim_x
+		_press("move_left", true)
+		_press("jump", true)
+		# 台阶底沿在跳线正上方（最低 ~1248/1275），浮冰间只能贴水面低跳（hold 4）
+		_hop["jump_hold"] = hold_frames
+	else:
+		# 等窗口时原地站着，不然按着左会走下浮冰溺水
+		_press("move_left", false)
 
 
 func _build_steps(scenario: String) -> Array[Dictionary]:
@@ -683,4 +824,132 @@ func _build_steps(scenario: String) -> Array[Dictionary]:
 				steps.append({ "frame": 1161 + index * 40, "do": "release", "action": "advance" })
 			steps.append({ "frame": 1420, "do": "shot", "name": "prologue_seed" })
 			return steps
+		"glacier_reach":
+			# level_04 真实按键可达性检查：各分段 teleport 到位后用真实按键走。
+			# 注意：seen_intros 已经跳过片头，这里不能按 ESC——那只会打开暂停菜单。
+			# 跳跃要按住 ~15 帧才到全高 300px（提前松键会被 JUMP_CUT_SCALE 砍成小跳）
+			var s: Array[Dictionary] = [
+				# 1. S 跑出右缘 → 落到 B1 冰台
+				{ "frame": 60, "do": "teleport", "to": Vector2(1640, 2660) },
+				{ "frame": 80, "do": "press", "action": "move_right" },
+				{ "frame": 200, "do": "release", "action": "move_right" },
+				{ "frame": 240, "do": "shot", "name": "01_fall_to_b1" },
+				{ "frame": 241, "do": "log", "name": "01_fall_to_b1" },
+				# 2. 冰台 → 下层地面；跳不回冰台
+				{ "frame": 260, "do": "press", "action": "move_right" },
+				{ "frame": 440, "do": "release", "action": "move_right" },
+				{ "frame": 480, "do": "shot", "name": "02_lower_ground" },
+				{ "frame": 481, "do": "log", "name": "02_lower_ground" },
+				{ "frame": 500, "do": "press", "action": "move_left" },
+				{ "frame": 540, "do": "press", "action": "jump" },
+				{ "frame": 555, "do": "release", "action": "jump" },
+				{ "frame": 600, "do": "press", "action": "jump" },
+				{ "frame": 615, "do": "release", "action": "jump" },
+				{ "frame": 680, "do": "release", "action": "move_left" },
+				{ "frame": 720, "do": "shot", "name": "03_cant_jump_back" },
+				{ "frame": 721, "do": "log", "name": "03_cant_jump_back" },
+				# 3. 冰屋 → 冻住暗河 → 走到对岸
+				{ "frame": 760, "do": "teleport", "to": Vector2(3550, 3650) },
+				{ "frame": 800, "do": "weather", "weather": Weather.Type.SNOW },
+				{ "frame": 820, "do": "cast" },
+				{ "frame": 860, "do": "press", "action": "move_right" },
+				{ "frame": 900, "do": "press", "action": "jump" },
+				{ "frame": 915, "do": "release", "action": "jump" },
+				{ "frame": 960, "do": "press", "action": "jump" },
+				{ "frame": 975, "do": "release", "action": "jump" },
+				{ "frame": 1040, "do": "release", "action": "move_right" },
+				{ "frame": 1080, "do": "shot", "name": "04_across_river" },
+				{ "frame": 1081, "do": "log", "name": "04_across_river" },
+				# 4. D 低矮冰缝：走过去 + 跳过去
+				{ "frame": 1120, "do": "teleport", "to": Vector2(3000, 2640) },
+				{ "frame": 1160, "do": "press", "action": "move_right" },
+				{ "frame": 1200, "do": "press", "action": "jump" },
+				{ "frame": 1215, "do": "release", "action": "jump" },
+				{ "frame": 1260, "do": "press", "action": "jump" },
+				{ "frame": 1275, "do": "release", "action": "jump" },
+				{ "frame": 1320, "do": "release", "action": "move_right" },
+				{ "frame": 1360, "do": "shot", "name": "05_d_ceiling" },
+				{ "frame": 1361, "do": "log", "name": "05_d_ceiling" },
+				# 5. 升降台（先拔到 stage 2 解锁）：底部上车 → 顶部下车，两个方向都走
+				{ "frame": 1400, "do": "call", "id": "glacier", "method": "do_advance", "args": [{ "stage": 1 }] },
+				{ "frame": 1410, "do": "call", "id": "glacier", "method": "do_advance", "args": [{ "stage": 2 }] },
+				{ "frame": 1440, "do": "teleport", "to": Vector2(6697, 2640) },
+				{ "frame": 1500, "do": "press", "action": "interact" },
+				{ "frame": 1502, "do": "release", "action": "interact" },
+				{ "frame": 1740, "do": "shot", "name": "06_lift_top" },
+				{ "frame": 1741, "do": "log", "name": "06_lift_top" },
+				# 顶部向左跳出平台 → 落到上路/平顶
+				{ "frame": 1770, "do": "press", "action": "move_left" },
+				{ "frame": 1790, "do": "press", "action": "jump" },
+				{ "frame": 1805, "do": "release", "action": "jump" },
+				{ "frame": 1920, "do": "release", "action": "move_left" },
+				{ "frame": 1960, "do": "shot", "name": "07_h_upper_entry" },
+				{ "frame": 1961, "do": "log", "name": "07_h_upper_entry" },
+				# 下路：落在下路右端，往左走全程（平顶→陡下坡→平段融雪→缓坡→I 平台）
+				{ "frame": 2000, "do": "teleport", "to": Vector2(6800, 1560) },
+				{ "frame": 2040, "do": "press", "action": "move_left" },
+				{ "frame": 2200, "do": "weather", "weather": Weather.Type.SUN },
+				{ "frame": 2220, "do": "cast" },
+				{ "frame": 2400, "do": "press", "action": "jump" },
+				{ "frame": 2415, "do": "release", "action": "jump" },
+				{ "frame": 2640, "do": "release", "action": "move_left" },
+				{ "frame": 2960, "do": "shot", "name": "08_h_lower_entry" },
+				{ "frame": 2961, "do": "log", "name": "08_h_lower_entry" },
+				# 6. H 上路陡坡：平底 → 隐形台阶两跳 → 第二坡段步行上平顶
+				{ "frame": 3000, "do": "teleport", "to": Vector2(6550, 1500) },
+				{ "frame": 3040, "do": "press", "action": "move_left" },
+				{ "frame": 3070, "do": "press", "action": "jump" },
+				{ "frame": 3085, "do": "release", "action": "jump" },
+				{ "frame": 3140, "do": "press", "action": "jump" },
+				{ "frame": 3155, "do": "release", "action": "jump" },
+				{ "frame": 3210, "do": "press", "action": "jump" },
+				{ "frame": 3225, "do": "release", "action": "jump" },
+				{ "frame": 3290, "do": "release", "action": "move_left" },
+				{ "frame": 3340, "do": "shot", "name": "09_h_upper_climb" },
+				{ "frame": 3341, "do": "log", "name": "09_h_upper_climb" },
+				# 7. J 浮冰（不冻住）：floe_hop 按浮冰相位掐时机跳，溺水重生会自动重试
+				{ "frame": 3400, "do": "teleport", "to": Vector2(3900, 1550) },
+				{ "frame": 3440, "do": "floe_hop", "names": ["floe_1", "floe_2", "floe_3"], "bank_x": 3060, "timeout": 2400 },
+				{ "frame": 5960, "do": "shot", "name": "10_floes" },
+				{ "frame": 5961, "do": "log", "name": "10_floes" },
+				# 8. 台阶上 K（左岸起跳爬楼梯）
+				{ "frame": 6000, "do": "teleport", "to": Vector2(3070, 1300) },
+				{ "frame": 6040, "do": "press", "action": "move_right" },
+			]
+			for index in 14:
+				var f := 6060 + index * 70
+				s.append({ "frame": f, "do": "press", "action": "jump" })
+				s.append({ "frame": f + 15, "do": "release", "action": "jump" })
+			s.append({ "frame": 7040, "do": "release", "action": "move_right" })
+			s.append({ "frame": 7100, "do": "shot", "name": "11_k_stairs" })
+			s.append({ "frame": 7101, "do": "log", "name": "11_k_stairs" })
+			# 9. 滑降：拔到 stage 3，上冰橇，停靠点施放风/雪，终点落 L
+			s.append({ "frame": 7140, "do": "call", "id": "glacier", "method": "do_advance", "args": [{ "stage": 3 }] })
+			s.append({ "frame": 7180, "do": "teleport", "to": Vector2(4050, 500) })
+			s.append({ "frame": 7240, "do": "press", "action": "interact" })
+			s.append({ "frame": 7242, "do": "release", "action": "interact" })
+			s.append({ "frame": 7440, "do": "weather", "weather": Weather.Type.WIND })
+			s.append({ "frame": 7460, "do": "cast" })
+			s.append({ "frame": 7600, "do": "weather", "weather": Weather.Type.SNOW })
+			s.append({ "frame": 7620, "do": "cast" })
+			s.append({ "frame": 7900, "do": "shot", "name": "12_slide_end" })
+			s.append({ "frame": 7901, "do": "log", "name": "12_slide_end" })
+			# 10. checkpoint_a 的 zoom 0.45 拉远镜头
+			s.append({ "frame": 7940, "do": "teleport", "to": Vector2(1450, 2600) })
+			s.append({ "frame": 8020, "do": "shot", "name": "13_zoom_a" })
+			s.append({ "frame": 8021, "do": "log", "name": "13_zoom_a" })
+			return s
+		"glacier_floes":
+			# 冻住的浮冰能不能踩着过湖（正常解法的必经路径）：右岸起跳，冻冰后 floe_hop 到左岸
+			return [
+				{ "frame": 60, "do": "teleport", "to": Vector2(3900, 1550) },
+				{ "frame": 80, "do": "call", "id": "floe_1", "method": "_cast", "args": [Weather.Type.RAIN, 1] },
+				{ "frame": 82, "do": "call", "id": "floe_2", "method": "_cast", "args": [Weather.Type.RAIN, 1] },
+				{ "frame": 84, "do": "call", "id": "floe_3", "method": "_cast", "args": [Weather.Type.RAIN, 1] },
+				{ "frame": 120, "do": "floe_hop", "names": ["floe_1", "floe_2", "floe_3"], "bank_x": 3060, "timeout": 1500 },
+				{ "frame": 1650, "do": "press", "action": "interact" },
+				{ "frame": 1652, "do": "release", "action": "interact" },
+				{ "frame": 1780, "do": "shot", "name": "floe_ladder" },
+				{ "frame": 1781, "do": "log", "name": "floe_ladder" },
+			]
 	return [{ "frame": 90, "do": "shot", "name": "idle" }, { "frame": 200, "do": "shot", "name": "idle_later" }]

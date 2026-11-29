@@ -111,6 +111,17 @@ func test_level_needs_objective() -> void:
 	_assert_has_error(_make(objects), "没有任何通关目标")
 
 
+func test_story_ending_needs_no_objective() -> void:
+	# 剧情通关关（level_04）：没有救援类目标，通关方式是 complete_level 联动
+	var objects: Array = [
+		{ "type": "block", "pos": [0, 0], "size": [4000, 500] },
+		{ "type": "glacier", "id": "glacier", "pos": [100, 100] },
+	]
+	var level := _make(objects)
+	level.links.assign([{ "when": "glacier", "event": "stage_3", "do": "complete_level" }])
+	assert_eq(level.validate().size(), 0, str(level.validate()))
+
+
 func test_catalog_order() -> void:
 	var ids := LevelCatalog.get_ids()
 	assert_eq(LevelCatalog.first(), ids[0])

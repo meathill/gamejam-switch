@@ -1,0 +1,26 @@
+{
+  "complete": false,
+  "steps": [
+    { "teleport": [3041, 3680] },
+    { "wait": 0.5 },
+
+    { "teleport": [3550, 3650] },
+    { "cast": "snow", "wait": 1.0 },
+    { "expect_water": "c_river", "frozen": true },
+
+    { "teleport": [4600, 3500] },
+    { "cast": "rain", "wait": 1.0 },
+    { "expect_prop": "glacier", "pressure": 4 },
+
+    { "wait": 3.5 },
+    { "cast": "sun", "wait": 1.0 },
+    { "expect_prop": "glacier", "is_collapsed": true },
+
+    { "wait": 4.0 },
+    { "expect_player": [3041, 3707] },
+    { "expect_prop": "glacier", "pressure": 3 },
+    { "expect_prop": "glacier", "stage": 0 },
+    { "expect_water": "c_river", "frozen": false },
+    { "expect": { "complete": false } }
+  ]
+}

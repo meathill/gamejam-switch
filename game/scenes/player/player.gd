@@ -24,6 +24,8 @@ const IDLE_REST_SECONDS := 6.0
 ## 站在检查点附近（这个范围内）就会把它设为重生点
 const CHECKPOINT_REACH := Vector2(140, 120)
 const FRAME_DIR := "res://assets/sprites/cat/"
+## 判定"猫在水下"时允许猫的脚底比水域底面再低一点（站在池底上仍算在水里）
+const WATER_UNDER_MARGIN := 8.0
 
 enum State { NORMAL, CASTING, DROWNING }
 
@@ -167,9 +169,13 @@ func _is_standing_on_ice() -> bool:
 
 
 func _find_water_under() -> WaterZone:
+	# 猫的 y 要在水域的垂直范围内（顶面略上到池底略下），否则上层水域会把正下方的低处地面也算作水下
 	for node in get_tree().get_nodes_in_group("water_zones"):
 		var zone := node as WaterZone
-		if zone.contains_x(global_position.x) and global_position.y > zone.global_position.y - 1.0:
+		var in_x := zone.contains_x(global_position.x)
+		var below_top := global_position.y > zone.global_position.y - 1.0
+		var above_floor := global_position.y <= zone.get_floor_global_y() + WATER_UNDER_MARGIN
+		if in_x and below_top and above_floor:
 			return zone
 	return null
 

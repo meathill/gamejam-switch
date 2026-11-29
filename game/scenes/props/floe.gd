@@ -1,10 +1,13 @@
 @tool
 class_name Floe
 extends WeatherTarget
-## 浮冰：随波浪上下浮动的冰块平台，下雨把它冻住后停在当前位置（成为固定落脚点）。
+## 浮冰：随波浪上下浮动的冰块平台，下雨把它冻住后停在水面上方的固定高度（成为固定落脚点）。
 ## 原点是平台顶面中点的基准位置，y = sin(TAU*(t/period+phase))*amplitude 上下浮动。
 
 const THICKNESS := 30.0
+## 冻住后平台顶面停在的位置（相对原点）：要高于湖面水线（原点下 10px），不然猫站上去会淹水
+const FROZEN_Y := -40.0
+const FREEZE_SECONDS := 0.35
 ## 选中范围：顶面中点左右各加这个宽度、上方和下方的余量
 const TARGET_SIDE := 200.0
 const TARGET_ABOVE := 400.0
@@ -88,6 +91,7 @@ func _cast(weather: Weather.Type, _direction: int) -> CastResult:
 			if is_frozen:
 				return CastResult.fail("浮冰已经冻住了")
 			is_frozen = true
+			create_tween().tween_property(self, "_body_y", FROZEN_Y, FREEZE_SECONDS)
 			level_event.emit("frozen")
 			state_changed.emit(self)
 			queue_redraw()

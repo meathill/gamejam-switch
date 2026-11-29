@@ -45,7 +45,8 @@ func _run_step(step: Dictionary, label: String) -> void:
 	elif step.has("cast"):
 		GameState.set_weather(Weather.from_key(step["cast"]))
 		_player.facing = step.get("facing", _player.facing)
-		_test.assert_true(_player.is_on_floor(), "%s：小猫不在地面上，无法施放" % label)
+		# 滑降停靠时小猫被钉在半空，is_move_locked 下允许空中施放
+		_test.assert_true(_player.is_on_floor() or _player.is_move_locked, "%s：小猫不在地面上，无法施放" % label)
 		_player.call("_cast")
 		await _wait_seconds(step.get("wait", DEFAULT_CAST_WAIT))
 	elif step.has("interact"):

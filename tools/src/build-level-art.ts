@@ -15,6 +15,8 @@ interface LayerConfig {
   solid: boolean;
   /** alpha 下采样的 cell 边长（原图像素），默认 4；细线条的层用 2 */
   cell?: number;
+  /** 把 x 范围内高于 y 的轮廓顶点压到 y：画里下挖地面、描边沿比视觉地面高的区域用（世界坐标） */
+  sink?: { x: [number, number]; y: number };
 }
 
 interface Chunk {
@@ -57,7 +59,8 @@ const LEVELS: Record<string, { sourceDir: string; layers: Record<string, LayerCo
       '23_route_h_lower': { layer: 'terrain', solid: true, cell: 2 },
       '22_route_h_upper': { layer: 'terrain', solid: true, cell: 2 },
       '21_slab_l': { layer: 'terrain', solid: true },
-      '20_slabs': { layer: 'terrain', solid: true },
+      // S 营地帐篷下的雪面描边沿（2660）比画面里读出来的地面（~2700）高出一截，角色站着像浮空
+      '20_slabs': { layer: 'terrain', solid: true, sink: { x: [0, 1480], y: 2700 } },
       '19_ground_lower': { layer: 'terrain', solid: true },
       '18_lift_g': { layer: 'props', solid: false },
       '17_pool_k': { layer: 'props', solid: false },
@@ -113,7 +116,7 @@ async function writeChunks(cropped: Buffer, bounds: Bounds, name: string, output
 }
 
 // solid 层：alpha → cell 网格 → marching squares 外轮廓 → RDP 简化 → 世界坐标多边形
-function buildPolygons(cropped: Buffer, bounds: Bounds, cell: number): number[][][] {
+function buildPolygons(cropped: Buffer, bounds: Bounds, cell: number, sink?: LayerConfig['sink']): number[][][] {
   const width = bounds.right - bounds.left;
   const height = bounds.bottom - bounds.top;
   const mask = buildMask({ data: cropped, width, height, channels: 4 }, cell);
@@ -123,6 +126,9 @@ function buildPolygons(cropped: Buffer, bounds: Bounds, cell: number): number[][
     .map((loop) =>
       simplifyPolygon(loop, RDP_EPSILON).map((point) => {
         const world = nodeToWorld(point, offset, cell, SCALE);
+        if (sink && world.x >= sink.x[0] && world.x <= sink.x[1] && world.y < sink.y) {
+          return [world.x, sink.y];
+        }
         return [world.x, world.y];
       }),
     );
@@ -151,7 +157,9 @@ for (const [levelName, level] of Object.entries(LEVELS)) {
       .raw()
       .toBuffer();
     const chunks = await writeChunks(cropped, bounds, name, outputDir);
-    const polygons = config.solid ? buildPolygons(cropped, bounds, config.cell ?? DEFAULT_CELL) : undefined;
+    const polygons = config.solid
+      ? buildPolygons(cropped, bounds, config.cell ?? DEFAULT_CELL, config.sink)
+      : undefined;
     manifestLayers.push({ name, layer: config.layer, solid: config.solid, chunks, polygons });
     console.log(
       `  ${name} ${width}×${height} @(${bounds.left},${bounds.top}) → ${chunks.length} 块` +

@@ -96,8 +96,8 @@ func _run(step: Dictionary) -> void:
 			var state: Node = root.get_node("GameState")
 			var cam: Camera2D = player.get_node("Camera2D")
 			var weir: Node = current_scene.get("map").get_object("weir")
-			print("[capture] %s pos=%s cam=%s locked=%s stage=%d focusing=%s q=%d paused=%s" % [
-				step["name"], player.get("global_position"), player.get("global_position") + cam.get("offset"),
+			print("[capture] %s pos=%s cam=%s zoom=%s locked=%s stage=%d focusing=%s q=%d paused=%s" % [
+				step["name"], player.get("global_position"), cam.get("global_position"), cam.get("zoom"),
 				player.get("is_input_locked"), weir.get("state").stage if weir else -1,
 				current_scene.get("_is_focusing"), (current_scene.get("_focus_queue") as Array).size(), paused,
 			])
@@ -479,6 +479,7 @@ func _build_steps(scenario: String) -> Array[Dictionary]:
 			]
 			for index in stops.size():
 				steps.append({ "frame": 60 + index * 40, "do": "teleport", "to": stops[index]["at"] })
+				steps.append({ "frame": 94 + index * 40, "do": "log", "name": stops[index]["name"] })
 				steps.append({ "frame": 95 + index * 40, "do": "shot", "name": "glacier_%s" % stops[index]["name"] })
 			# S 平台走一段：检查自动碰撞是否贴合、纸纹边缘有没有锯齿卡住小猫
 			steps.append({ "frame": 480, "do": "teleport", "to": Vector2(400, 2600) })

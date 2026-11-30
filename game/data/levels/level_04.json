@@ -5,7 +5,7 @@
   "outro_dialogue": "res://data/dialogue/level_04_outro.json",
   "complete_text": "第四关完成\n\n冰川源头的融水重新流动起来，三层冰窟里的水压都卸掉了。\n残缺的圆环，又亮起了一段。",
   "camera_limits": [0, 0, 7680, 4320],
-  "player_start": [300, 2660],
+  "player_start": [300, 2700],
   "backdrop": {
     "manifest": "glacier",
     "horizon_offset": 1500,
@@ -24,15 +24,15 @@
   "objects": [
     { "type": "glacier", "id": "glacier", "pos": [100, 100] },
 
-    { "type": "npc", "id": "villager_1", "pos": [250, 2660], "name": "村民", "texture": "res://assets/sprites/npc/villager_1.png" },
-    { "type": "npc", "id": "villager_2", "pos": [420, 2660], "name": "村民", "texture": "res://assets/sprites/npc/villager_2.png" },
-    { "type": "npc", "id": "villager_3", "pos": [590, 2660], "name": "村民", "texture": "res://assets/sprites/npc/villager_3.png" },
-    { "type": "npc", "id": "dog", "pos": [760, 2660], "name": "狗", "texture": "res://assets/sprites/npc/dog.png" },
-    { "type": "npc", "id": "keeper", "pos": [1250, 2660], "name": "守河人", "texture": "res://assets/sprites/npc/keeper.png" },
-    { "type": "checkpoint", "id": "checkpoint_a", "pos": [1450, 2660] },
+    { "type": "npc", "id": "villager_1", "pos": [250, 2700], "name": "村民", "texture": "res://assets/sprites/npc/villager_1.png" },
+    { "type": "npc", "id": "villager_2", "pos": [420, 2700], "name": "村民", "texture": "res://assets/sprites/npc/villager_2.png" },
+    { "type": "npc", "id": "villager_3", "pos": [590, 2700], "name": "村民", "texture": "res://assets/sprites/npc/villager_3.png" },
+    { "type": "npc", "id": "dog", "pos": [760, 2700], "name": "狗", "texture": "res://assets/sprites/npc/dog.png" },
+    { "type": "npc", "id": "keeper", "pos": [1250, 2700], "name": "守河人", "texture": "res://assets/sprites/npc/keeper.png" },
+    { "type": "checkpoint", "id": "checkpoint_a", "pos": [1450, 2700] },
     {
       "type": "telescope",
-      "pos": [980, 2660],
+      "pos": [980, 2700],
       "name": "冰川全景",
       "view": [3840, 2160],
       "zoom": 0.45,

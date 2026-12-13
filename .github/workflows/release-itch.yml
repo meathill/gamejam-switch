@@ -1,0 +1,97 @@
+# 推送 v* tag 时导出 Web 包，打成 itch.io 可直接上传的 zip（index.html 在根目录），挂到同名 GitHub Release。
+# 平时 push 到 master 不会触发；运营同学在 Release 页面下载 zip 上传到 itch 即可。
+name: Release Web zip for itch.io
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: 4.7.2
+  GODOT_RELEASE: https://github.com/godotengine/godot/releases/download/4.7.2-stable
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # tag 必须和 project.godot 里的版本号一致（v0.2.0 ↔ config/version="0.2.0"），避免标题页显示的版本对不上
+      - name: Check tag matches project version
+        run: |
+          VERSION=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' game/project.godot)
+          echo "project version: $VERSION, tag: $GITHUB_REF_NAME"
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME 和 game/project.godot 的 config/version=\"$VERSION\" 不一致，先改版本号再打 tag"
+            exit 1
+          fi
+
+      - name: Install Godot
+        run: |
+          curl -fsSL --retry 5 -o godot.zip "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          godot --version
+
+      - name: Cache export templates
+        id: templates
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-web-templates-${{ env.GODOT_VERSION }}
+
+      - name: Install web export templates
+        if: steps.templates.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 5 -o templates.tpz "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          DEST="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$DEST"
+          unzip -j templates.tpz templates/version.txt templates/web_nothreads_release.zip templates/web_nothreads_debug.zip -d "$DEST"
+          rm templates.tpz
+
+      - name: Import project
+        run: godot --headless --path game --import
+
+      - name: Run GUT tests
+        run: godot --headless --path game -s addons/gut/gut_cmdln.gd -gexit
+
+      - name: Export Web
+        env:
+          WEATHER_SHIFT_LEVEL_SELECT: ${{ vars.WEATHER_SHIFT_LEVEL_SELECT }}
+        run: |
+          mkdir -p build/web
+          godot --headless --path game --export-release Web ../build/web/index.html
+          test -f build/web/index.pck
+
+      # 和 Pages 一样把游戏包改成带版本号的文件名，itch 更新后浏览器不会拿到旧的 index.pck
+      - name: Version main pack
+        run: |
+          PACK="index-${GITHUB_REF_NAME}.pck"
+          mv build/web/index.pck "build/web/$PACK"
+          sed -i -e "s/\"index.pck\"/\"$PACK\"/" -e "s/\"executable\":\"index\"/\"executable\":\"index\",\"mainPack\":\"$PACK\"/" build/web/index.html
+          grep -q "\"mainPack\":\"$PACK\"" build/web/index.html
+
+      # itch 要求 index.html 在 zip 根目录
+      - name: Zip
+        run: |
+          ZIP="weather-shift-web-${GITHUB_REF_NAME}.zip"
+          (cd build/web && zip -q -r "../$ZIP" .)
+          unzip -l "build/$ZIP"
+          echo "ZIP=build/$ZIP" >> "$GITHUB_ENV"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$ZIP" --title "Weather Shift $GITHUB_REF_NAME" --generate-notes
+          fi

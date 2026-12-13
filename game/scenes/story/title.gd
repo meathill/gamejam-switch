@@ -71,7 +71,9 @@ func _build_menu() -> void:
 		row.add_child(fullscreen)
 	focus_button.grab_focus.call_deferred()
 
-	var footer := _make_label("GitHub Game Off 2026 · SHIFT", 22)
+	# 版本号来自 project.godot 的 application/config/version，发版时改那里
+	var version: String = ProjectSettings.get_setting("application/config/version", "")
+	var footer := _make_label("GitHub Game Off 2026 · SHIFT · v%s" % version if version else "GitHub Game Off 2026 · SHIFT", 22)
 	footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	footer.offset_left = -520
 	footer.offset_top = -60

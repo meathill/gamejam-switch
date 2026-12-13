@@ -3,9 +3,9 @@
     { "teleport": [1300, 0] },
     { "cast": "snow" },
     { "expect_water": "street", "frozen": true },
+    { "expect_ambient": { "rain": 0.0, "shade": "snow" } },
 
     { "teleport": [3170, 0] },
-    { "cast": "rain" },
     { "expect_water": "channel", "level": 1 },
     { "interact": true },
     { "expect_prop": "drain_switch", "is_pulled": false },

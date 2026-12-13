@@ -2,6 +2,7 @@
 
 ## 决策
 
+- **版本号只写在 `game/project.godot` 的 `application/config/version`**：标题页右下角显示 `v<版本>`，发版时只改这一处（semver，玩法/内容更新升 minor，修 bug 升 patch）。
 - **GDScript 而不是 C#**：Godot 4 的 C# 项目不能导出 Web（截至 4.7.2），Web 是 jam 评审主渠道。
 - **Compatibility 渲染器 + 单线程 Web 导出**：Web 只支持 WebGL2；单线程不需要 COOP/COEP 头，itch.io 兼容最好。
 - **污染水不能结冰**：否则广场和浮箱水道都能被雪直接绕过，排水站和风失去意义。规则表见 TECH_SPEC 5.3。

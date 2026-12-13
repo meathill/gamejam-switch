@@ -209,6 +209,25 @@ func _tick_floe_hop() -> void:
 
 func _build_steps(scenario: String) -> Array[Dictionary]:
 	match scenario:
+		"ambient":
+			# 施法的一阵天气（配合 level_id 使用，不按 Esc）：第一关街道雪→日照，排水槽一阵雨后回到细雨
+			return [
+				{ "frame": 30, "do": "shot", "name": "01_drizzle" },
+				{ "frame": 35, "do": "teleport", "to": Vector2(1300, 0) },
+				{ "frame": 80, "do": "weather", "weather": Weather.Type.SNOW },
+				{ "frame": 81, "do": "cast" },
+				{ "frame": 170, "do": "shot", "name": "02_street_snow" },
+				{ "frame": 400, "do": "shot", "name": "03_after_snow" },
+				{ "frame": 401, "do": "weather", "weather": Weather.Type.SUN },
+				{ "frame": 402, "do": "cast" },
+				{ "frame": 460, "do": "shot", "name": "04_street_sun" },
+				{ "frame": 470, "do": "teleport", "to": Vector2(2650, 0) },
+				{ "frame": 520, "do": "shot", "name": "05_channel_shallow" },
+				{ "frame": 521, "do": "weather", "weather": Weather.Type.RAIN },
+				{ "frame": 522, "do": "cast" },
+				{ "frame": 600, "do": "shot", "name": "06_channel_raining" },
+				{ "frame": 850, "do": "shot", "name": "07_channel_after_rain" },
+			]
 		"level":
 			return [
 				{ "frame": 40, "do": "key", "key": KEY_ESCAPE },
@@ -218,14 +237,17 @@ func _build_steps(scenario: String) -> Array[Dictionary]:
 				{ "frame": 141, "do": "weather", "weather": Weather.Type.SNOW },
 				{ "frame": 142, "do": "cast" },
 				{ "frame": 190, "do": "shot", "name": "03_street_ice" },
-				{ "frame": 195, "do": "teleport", "to": Vector2(3500, 0) },
-				{ "frame": 196, "do": "weather", "weather": Weather.Type.SUN },
+				{ "frame": 192, "do": "weather", "weather": Weather.Type.SUN },
+				{ "frame": 193, "do": "cast" },
+				{ "frame": 225, "do": "shot", "name": "03b_street_sun" },
+				{ "frame": 230, "do": "teleport", "to": Vector2(3500, 0) },
 				{ "frame": 240, "do": "cast" },
 				{ "frame": 260, "do": "shot", "name": "04_plaza_polluted" },
 				{ "frame": 265, "do": "teleport", "to": Vector2(2950, 0) },
 				{ "frame": 266, "do": "weather", "weather": Weather.Type.RAIN },
+				{ "frame": 290, "do": "shot", "name": "05a_channel_shallow" },
 				{ "frame": 300, "do": "cast" },
-				{ "frame": 360, "do": "cast" },
+				{ "frame": 340, "do": "shot", "name": "05b_channel_raining" },
 				{ "frame": 420, "do": "shot", "name": "05_channel_full" },
 				{ "frame": 430, "do": "teleport", "to": Vector2(3170, 0) },
 				{ "frame": 450, "do": "press", "action": "interact" },

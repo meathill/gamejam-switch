@@ -1,8 +1,10 @@
 {
   "steps": [
+    { "expect_ambient": { "rain": 0.0, "shade": "none", "light": "none" } },
     { "teleport": [1100, -260] },
     { "cast": "rain" },
     { "expect_field": "field_b", "state": "dry" },
+    { "expect_ambient": { "shade": "none" } },
 
     { "teleport": [2900, 0] },
     { "cast": "wind" },
@@ -11,6 +13,9 @@
     { "teleport": [1100, -260] },
     { "cast": "rain" },
     { "expect_field": "field_b", "state": "restored" },
+    { "expect_ambient": { "shade": "rain" } },
+    { "wait": 4.5 },
+    { "expect_ambient": { "rain": 0.0, "shade": "none" } },
 
     { "teleport": [1560, 0] },
     { "cast": "rain" },

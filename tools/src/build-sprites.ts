@@ -44,6 +44,8 @@ const FRAME_GROUPS: FrameGroup[] = [
 const SINGLE_IMAGES: SingleImage[] = [
   // 序章/标题显示约 380px 高
   { source: 'art/cat/cat.png', output: 'game/assets/portraits/cat.png', maxSize: 560 },
+  // 序章伊尔妲立绘显示约 560px 高
+  { source: 'art/神明.png', output: 'game/assets/portraits/ilda.png', maxSize: 840 },
   // 关卡里显示 240px 高
   { source: 'art/npc/大叔.png', output: 'game/assets/sprites/npc/uncle.png', maxSize: 360 },
   { source: 'art/npc/老奶奶.png', output: 'game/assets/sprites/npc/granny.png', maxSize: 360 },

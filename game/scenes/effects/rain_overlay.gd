@@ -4,6 +4,12 @@ extends CanvasLayer
 
 @export var amount: int = 420
 @export var intensity: float = 1.0
+## 雨幕透明度：关卡平时的细雨用小于 1 的值，补间它来停雨/恢复
+var alpha: float = 1.0:
+	set(value):
+		alpha = value
+		if _particles:
+			_particles.modulate.a = value
 
 var _particles: CPUParticles2D
 
@@ -36,9 +42,12 @@ func _ready() -> void:
 	particles.particle_flag_align_y = true
 	particles.scale_amount_min = 0.8
 	particles.scale_amount_max = 1.4
+	particles.modulate.a = alpha
 	add_child(particles)
 	_particles = particles
 
 
-func fade_to(alpha: float, seconds: float) -> void:
-	create_tween().tween_property(_particles, "modulate:a", alpha, seconds)
+func fade_to(target_alpha: float, seconds: float) -> Tween:
+	var tween := create_tween()
+	tween.tween_property(self, "alpha", target_alpha, seconds)
+	return tween

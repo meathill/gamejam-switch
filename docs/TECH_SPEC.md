@@ -149,8 +149,8 @@ scenes/props/                 SolidBlock（可隐藏，联动 reveal 后出现�
                               DarkZone、SeedCart
 scenes/player/  Player（drown() 回检查点）、WeatherCaster（选中范围内最近的 WeatherTarget）
 scenes/ui/      Hud、WeatherRing、DialogueBox、PauseMenu、TitleCard
-scenes/story/   title、prologue、StoryBackdrop、IldaRing
-scenes/effects/ Backdrop（按关卡配置的远景）、RainOverlay、WeatherEffect
+scenes/story/   title、prologue（伊尔妲立绘）、StoryBackdrop、IldaRing（标题页的光环）
+scenes/effects/ Backdrop（按关卡配置的远景）、RainOverlay、AmbientWeather（平时细雨 + 施法一阵天气的色罩）、WeatherEffect
 ```
 
 原则：
@@ -182,11 +182,11 @@ scenes/effects/ Backdrop（按关卡配置的远景）、RainOverlay、WeatherEf
 2. 冰面碰撞启用/禁用；结冰瞬间把泡在水里的小猫抬到冰面上，避免卡进碰撞体
 3. 浮箱 y 跟随水面、冰霜标记；风推浮箱时 x 移动到下一个停靠点
 4. 动画结束后发出 `state_changed`，HUD 和排水站据此刷新
-5. 施放成功时在水域上方生成一次性粒子（`WeatherEffect`）
+5. 施放成功时在目标上方生成粒子（`WeatherEffect`）：雨、雪在目标那一屏（至少 1920px 宽）持续下 3 秒再停，风、日照是一次性的；同时 `AmbientWeather` 让画面变化一阵（雪/日照时细雨停下、偏冷/偏暖），4.5 秒后淡回平时天气（规则见 `AmbientWeatherRules`）
 
 ### 5.5 关卡数据（`game/data/levels/`）
 
-- `levels.json` 列出关卡顺序；`<id>.json` = 元数据（`chapter`、`title`、`intro_dialogue`、`outro_dialogue`、`complete_text`、`camera_limits`、`player_start`、`underground_y`、`backdrop`、`intro_focus`、`art`）+ `objects[]`。`intro_focus` 形如 `[[x, y, seconds, zoom?], ...]`，开场对白结束后让镜头依次停留看这些位置（第 4 个元素是可选的镜头缩放）。
+- `levels.json` 列出关卡顺序；`<id>.json` = 元数据（`chapter`、`title`、`intro_dialogue`、`outro_dialogue`、`complete_text`、`camera_limits`、`player_start`、`underground_y`、`ambient_rain`（平时细雨的雨幕透明度 0~1，默认 0 = 阴天）、`backdrop`、`intro_focus`、`art`）+ `objects[]`。`intro_focus` 形如 `[[x, y, seconds, zoom?], ...]`，开场对白结束后让镜头依次停留看这些位置（第 4 个元素是可选的镜头缩放）。
 - `art: { "manifest": "glacier", "hidden": ["name", ...] }` 表示本关用原画当关卡：`LevelData` 读 `data/level_art/<manifest>.json`（`pnpm run level-art` 生成），把每层转成 `art_layer` 对象插在 `objects[]` 最前面——`id` 是去掉 `NN_` 前缀的图层名（`18_lift_g` → `lift_g`），`hidden` 里的图层初始隐藏且无碰撞，可用联动 reveal。
 - 每个对象有 `type`，可选 `id`，坐标都是 `[x, y]`，颜色是 `[r, g, b]` 或 `"#rrggbb"`。各类型的必填字段、引用字段、所在图层见 `scripts/level_schema.gd`，字段到节点属性的映射见 `level_object_factory.gd`。
 - `LevelMap` 先在场景树外生成所有节点并连接引用（浮箱挂到水域下），再整层加入场景树，保证各节点 `_ready` 时引用已就绪。

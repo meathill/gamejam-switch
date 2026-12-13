@@ -14,7 +14,8 @@ const SHAKE_PIXELS := 16.0
 @onready var _camera: Camera2D = $Player/Camera2D
 
 var data: LevelData
-var _rain: RainOverlay
+## 平时天气和施法的一阵天气（测试读它检查画面状态）
+var ambient: AmbientWeather
 var _touch_controls: TouchControls
 var _focus_queue: Array = []
 var _is_focusing: bool = false
@@ -34,6 +35,7 @@ func _enter_tree() -> void:
 	if GameState.current_level_id.is_empty():
 		GameState.current_level_id = LevelCatalog.first()
 	data = LevelData.load_level(GameState.current_level_id)
+	GameState.underground_y = data.underground_y
 	($LevelMap as LevelMap).data = data
 
 
@@ -46,8 +48,9 @@ func _ready() -> void:
 	_camera.limit_right = data.camera_limits.end.x
 	_camera.limit_bottom = data.camera_limits.end.y
 	_camera.reset_smoothing()
-	_rain = RainOverlay.new()
-	add_child(_rain)
+	ambient = AmbientWeather.new(data.ambient_rain)
+	add_child(ambient)
+	ambient.connect_casts()
 	add_child(Hud.new())
 	_touch_controls = TouchControls.new()
 	add_child(_touch_controls)
@@ -86,7 +89,7 @@ func _physics_process(delta: float) -> void:
 	elif _shake_offset != Vector2.ZERO:
 		_shake_offset = Vector2.ZERO
 	_camera.offset = _pan_offset + _shake_offset
-	_rain.visible = _player.global_position.y < data.underground_y
+	ambient.set_active(_player.global_position.y < data.underground_y)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -180,7 +183,7 @@ func _on_level_completed() -> void:
 	else:
 		SaveGame.clear()
 	_set_gameplay_active(false)
-	_rain.fade_to(0.15, 3.0)
+	ambient.fade_out()
 	await get_tree().create_timer(COMPLETE_DELAY).timeout
 	if data.outro_dialogue:
 		await _play_dialogue(data.outro_dialogue)

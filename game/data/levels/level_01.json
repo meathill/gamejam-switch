@@ -13,6 +13,7 @@
     150,
     0
   ],
+  "ambient_rain": 0.25,
   "backdrop": {
     "manifest": "city_far",
     "horizon_offset": 60,
@@ -315,7 +316,7 @@
         300,
         160
       ],
-      "level": 0
+      "level": 1
     },
     {
       "type": "water",
@@ -455,7 +456,7 @@
         2550,
         0
       ],
-      "text": "排水槽干透了……\n灌满水，再拉下排水开关"
+      "text": "排水槽里还有点水……\n再下场雨灌满，拉下排水开关"
     },
     {
       "type": "sign",

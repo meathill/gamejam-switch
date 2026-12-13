@@ -40,6 +40,8 @@ const OBJECTIVE_REMAINING: Dictionary[String, String] = {
 }
 
 var current_weather: Weather.Type = Weather.Type.RAIN
+## 当前关卡的地下分界（LevelData.underground_y）：低于它的目标，雨雪从较低处落下
+var underground_y: float = INF
 var checkpoint_position: Vector2 = Vector2.ZERO
 var current_level_id: String = ""
 ## 已经看过开场对白的关卡（重开不再播放）
@@ -116,6 +118,7 @@ func reset_level() -> void:
 	is_level_complete = false
 	is_interact_available = false
 	current_weather = Weather.Type.RAIN
+	underground_y = INF
 	gauge_value = 0
 	gauge_max = 0
 	gauge_label = "水尺"

@@ -12,6 +12,7 @@ extends RefCounted
 ##   { "expect_player": [x, y] }                  小猫位置（误差 40px）
 ##   { "expect_player_x_min": 2650 }              小猫在这个 x 的右边（检查没被卡住）
 ##   { "expect": { "rescued": 2, "fields": 3, "complete": true } }
+##   { "expect_ambient": { "rain": 0.0, "shade": "snow", "light": "sun" } } 平时细雨透明度、色罩对应哪种天气（"none" 为无）
 
 const PHYSICS_FPS := 60
 const SETTLE_FRAMES := 8
@@ -87,6 +88,8 @@ func _run_step(step: Dictionary, label: String) -> void:
 		_test.assert_lt(_player.global_position.distance_to(expected_position), 40.0, "%s：小猫在 %s" % [label, _player.global_position])
 	elif step.has("expect_water"):
 		_expect_water(step, label)
+	elif step.has("expect_ambient"):
+		_expect_ambient(step["expect_ambient"], label)
 	elif step.has("expect"):
 		_expect(step["expect"], label)
 	else:
@@ -107,6 +110,22 @@ func _expect_water(step: Dictionary, label: String) -> void:
 		_test.assert_eq(state.is_polluted, step["polluted"], "%s：污染" % label)
 	if step.has("raft_dock"):
 		_test.assert_eq(zone.get_rafts()[0].dock_index, int(step["raft_dock"]), "%s：浮箱停靠点" % label)
+
+
+func _expect_ambient(expected: Dictionary, label: String) -> void:
+	var ambient := _level.ambient
+	if expected.has("rain"):
+		var alpha := ambient.rain.alpha if ambient.rain else 0.0
+		_test.assert_almost_eq(alpha, float(expected["rain"]), 0.02, "%s：细雨透明度" % label)
+	if expected.has("shade"):
+		_test.assert_eq(ambient.get_shade_color(), _ambient_color(expected["shade"], false), "%s：色罩" % label)
+	if expected.has("light"):
+		_test.assert_eq(ambient.get_light_color(), _ambient_color(expected["light"], true), "%s：暖光" % label)
+
+
+func _ambient_color(key: String, is_light: bool) -> Color:
+	var weather := Weather.Type.WIND if key == "none" else Weather.from_key(key)
+	return AmbientWeatherRules.light_for(weather) if is_light else AmbientWeatherRules.shade_for(weather)
 
 
 func _expect(expected: Dictionary, label: String) -> void:

@@ -20,6 +20,8 @@ var player_start: Vector2 = Vector2.ZERO
 var backdrop: Dictionary = {}
 ## 小猫低于这个高度时视为在地下，不显示雨幕
 var underground_y: float = INF
+## 平时细雨的雨幕透明度（0~1），0 是阴天不下雨；施法的一阵天气见 AmbientWeather
+var ambient_rain: float = 0.0
 ## 原画图层：{ "manifest": "glacier", "hidden": ["name", ...] }，清单见 data/level_art/
 var art: Dictionary = {}
 var objects: Array[Dictionary] = []
@@ -51,6 +53,7 @@ static func from_dict(level_id: String, data: Dictionary) -> LevelData:
 	level.player_start = to_vector(data.get("player_start", [0, 0]))
 	level.backdrop = data.get("backdrop", {})
 	level.underground_y = data.get("underground_y", INF)
+	level.ambient_rain = data.get("ambient_rain", 0.0)
 	level.art = data.get("art", {})
 	level.objects.assign(data.get("objects", []))
 	# 原画图层生成的对象插在 JSON objects 前面（同一图层里画在后面），id = 图层名，可被 links 引用
@@ -162,6 +165,8 @@ func validate() -> PackedStringArray:
 	# 剧情通关关（如 level_04）没有救援类目标：只要通关方式是 complete_level 联动就允许
 	if objective_count == 0 and not has_cart_ending:
 		errors.append("没有任何通关目标（%s）" % ", ".join(LevelSchema.OBJECTIVE_TYPES))
+	if ambient_rain < 0.0 or ambient_rain > 1.0:
+		errors.append("ambient_rain 必须在 0~1")
 	if not Rect2(camera_limits).has_point(player_start):
 		errors.append("player_start 超出镜头范围")
 	return errors

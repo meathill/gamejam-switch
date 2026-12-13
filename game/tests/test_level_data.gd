@@ -321,3 +321,15 @@ func test_weir_pressure_range() -> void:
 	var objects := _weir_objects()
 	objects[-1]["pressure"] = 6
 	_assert_has_error(_make(objects), "pressure 必须在")
+
+
+func test_ambient_rain_defaults_to_overcast() -> void:
+	assert_eq(_make(_base_objects()).ambient_rain, 0.0)
+	assert_eq(LevelData.load_level("level_01").ambient_rain, 0.25, "第一关保留细雨")
+	assert_eq(LevelData.load_level("level_02").ambient_rain, 0.0, "第二关干旱，平时不下雨")
+
+
+func test_ambient_rain_out_of_range() -> void:
+	var level := _make(_base_objects())
+	level.ambient_rain = 1.5
+	_assert_has_error(level, "ambient_rain")

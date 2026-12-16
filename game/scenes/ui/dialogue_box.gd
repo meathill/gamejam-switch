@@ -5,6 +5,8 @@ extends CanvasLayer
 
 signal event_triggered(event_name: String)
 signal finished
+## 显示了新的一句（给音效用）
+signal line_shown
 
 const CHARS_PER_SECOND := 36.0
 const SPEAKER_NAMES: Dictionary[String, String] = {
@@ -144,6 +146,7 @@ func _show_text(speaker: String, text: String) -> void:
 	_text_label.visible_ratio = 0.0
 	_typing_tween = create_tween()
 	_typing_tween.tween_property(_text_label, "visible_ratio", 1.0, maxf(text.length() / CHARS_PER_SECOND, 0.05))
+	line_shown.emit()
 
 
 func _show_choices(options: Array) -> void:

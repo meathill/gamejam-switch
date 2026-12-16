@@ -19,6 +19,7 @@ func _ready() -> void:
 	add_child(ring)
 	add_child(RainOverlay.new())
 	_build_menu()
+	AudioDirector.play_music(AudioCues.TITLE_MUSIC)
 
 
 func _build_menu() -> void:
@@ -42,6 +43,8 @@ func _build_menu() -> void:
 	# 有通关进度时提供「继续游戏」，刷新网页后直接从上次没打完的关进入
 	var focus_button := start
 	var continue_id := SaveGame.load_level_id()
+	# 大概率要进的那一关先把音乐下好（Web 版按需下载）
+	AudioDirector.prefetch_music(continue_id if continue_id else LevelCatalog.first())
 	if not continue_id.is_empty():
 		var continue_button := _make_button("继续游戏 · %s" % LevelData.load_level(continue_id).chapter, 72, 34)
 		continue_button.pressed.connect(func() -> void: SceneRouter.go_to_level(continue_id))

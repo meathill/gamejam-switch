@@ -49,6 +49,7 @@ func can_interact() -> bool:
 func _interact() -> void:
 	if _cleared < trash_count:
 		_cleared += 1
+		level_event.emit("clearing")
 		queue_redraw()
 		if _cleared == trash_count:
 			level_event.emit("cleared")

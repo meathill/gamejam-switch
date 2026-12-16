@@ -48,6 +48,8 @@ func _ready() -> void:
 	# 序章是雨夜：平时就是大雨，伊尔妲演示雪/日照时停一阵
 	_weather = AmbientWeather.new(1.0)
 	add_child(_weather)
+	AudioDirector.play_music(AudioCues.TITLE_MUSIC)
+	AudioDirector.prefetch_music(LevelCatalog.first())
 
 	var dialogue := DialogueBox.new()
 	add_child(dialogue)

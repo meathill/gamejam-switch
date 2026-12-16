@@ -3,6 +3,13 @@ extends CharacterBody2D
 ## 小猫。原点在脚底。
 
 signal drowned
+## 以下只给音效用
+signal jumped
+signal landed
+## 走路动画每个循环落一次脚
+signal stepped
+## 开始落水 / 陷进淤泥（drowned 在淡出后才发）
+signal drowning
 
 const RUN_SPEED := 520.0
 const ACCELERATION := 4200.0
@@ -18,6 +25,8 @@ const DROWN_DEPTH := 40.0
 const CAST_SECONDS := 0.35
 const DROWN_SECONDS := 0.9
 const MAX_FALL_SPEED := 1800.0
+## 落地速度超过这个才发 landed（走下小台阶不算）
+const LANDING_SPEED := 500.0
 const SPRITE_SCALE := 0.7
 ## 站着不动超过这个时间换成“稍息”姿势
 const IDLE_REST_SECONDS := 6.0
@@ -50,6 +59,10 @@ func _ready() -> void:
 	_sprite.sprite_frames = _build_frames()
 	_sprite.scale = Vector2.ONE * SPRITE_SCALE
 	_sprite.play("idle")
+	_sprite.frame_changed.connect(func() -> void:
+		if _sprite.animation == "walk" and _sprite.frame == 0:
+			stepped.emit()
+	)
 
 
 func _physics_process(delta: float) -> void:
@@ -66,7 +79,11 @@ func _physics_process(delta: float) -> void:
 		_handle_move(delta, water)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, FRICTION * delta)
+	var was_on_floor := is_on_floor()
+	var fall_speed := velocity.y
 	move_and_slide()
+	if not was_on_floor and is_on_floor() and fall_speed > LANDING_SPEED:
+		landed.emit()
 	_update_animation(delta)
 
 
@@ -115,6 +132,7 @@ func drown(message: String) -> void:
 		return
 	_state = State.DROWNING
 	velocity = Vector2.ZERO
+	drowning.emit()
 	_sprite.play("dead")
 	GameState.post_warning(message)
 	var tween := create_tween()
@@ -138,6 +156,7 @@ func _handle_jump(delta: float) -> void:
 		velocity.y = JUMP_VELOCITY
 		_jump_buffer_timer = 0.0
 		_coyote_timer = 0.0
+		jumped.emit()
 	if Input.is_action_just_released("jump") and velocity.y < 0.0:
 		velocity.y *= JUMP_CUT_SCALE
 

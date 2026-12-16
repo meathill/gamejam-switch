@@ -16,6 +16,7 @@ config/icon="res://assets/ui/sprout_mark.png"
 
 GameState="*res://autoload/game_state.gd"
 SceneRouter="*res://autoload/scene_router.gd"
+AudioDirector="*res://autoload/audio_director.gd"
 
 [display]
 

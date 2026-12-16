@@ -128,7 +128,10 @@ func test_station_starts_after_switch_is_pulled() -> void:
 	await wait_physics_frames(3)
 	assert_false(station.is_running)
 	lever.call("_interact")
+	# 先发 powering（点灯），start_delay 后才运转并发 started
 	await wait_for_signal(station.level_event, TIMEOUT)
+	assert_false(station.is_running)
+	await wait_until(func() -> bool: return station.is_running, TIMEOUT)
 	assert_true(station.is_running)
 
 
@@ -173,10 +176,11 @@ func test_raft_ashore_event_when_raft_reaches_last_dock() -> void:
 	var zone := _make_zone(2, false, PackedFloat32Array([100, 500, 900]))
 	_add_raft(zone, 0)
 	add_child_autofree(zone)
-	watch_signals(zone)
+	var events: Array[String] = []
+	zone.level_event.connect(events.append)
 	zone.apply_weather(Weather.Type.WIND, 1)
 	await wait_for_signal(zone.state_changed, TIMEOUT)
-	assert_signal_not_emitted(zone, "level_event", "中途靠站不发 raft_ashore")
+	assert_eq(events, ["rafts_moving"], "中途靠站不发 raft_ashore")
 	zone.apply_weather(Weather.Type.WIND, 1)
 	await wait_for_signal(zone.state_changed, TIMEOUT)
-	assert_signal_emitted_with_parameters(zone, "level_event", ["raft_ashore"])
+	assert_eq(events, ["rafts_moving", "rafts_moving", "raft_ashore"])

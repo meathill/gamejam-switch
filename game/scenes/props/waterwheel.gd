@@ -90,6 +90,7 @@ func _cast(weather: Weather.Type, _direction: int) -> CastResult:
 
 func _turn() -> void:
 	_is_busy = true
+	level_event.emit("turning")
 	var tween := create_tween().set_trans(Tween.TRANS_SINE)
 	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_property(self, "_angle", _angle + TAU / 3.0, TURN_SECONDS)

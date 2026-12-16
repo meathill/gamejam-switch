@@ -22,6 +22,10 @@ signal lookout_started(position: Vector2, hint: String, zoom: float)
 signal lookout_ended
 ## 请求镜头震动（如冰川溃冲），由 Level 播放并让 HUD 闪红
 signal shake_requested(seconds: float)
+## 施放没有生效（天气被禁用、附近没有目标、规则不允许），忙碌中不算
+signal weather_cast_failed
+## 任何关卡对象发出的 level_event（type 是 LevelSchema 里的类型），由 LevelEvents 转发，给音效等全局系统用
+signal object_event(type: String, event: String)
 
 const MESSAGE_COLOR := Color(0.95, 0.95, 0.9)
 const WARNING_COLOR := Color(1.0, 0.72, 0.55)

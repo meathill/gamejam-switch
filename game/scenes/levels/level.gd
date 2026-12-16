@@ -41,6 +41,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	SaveGame.save_level_id(data.id)
+	AudioDirector.play_music(data.id)
+	AudioDirector.prefetch_music(LevelCatalog.get_next(data.id))
 	_player.global_position = data.player_start
 	GameState.checkpoint_position = _player.global_position
 	_camera.limit_left = data.camera_limits.position.x

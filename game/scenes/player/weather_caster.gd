@@ -22,17 +22,22 @@ func _physics_process(_delta: float) -> void:
 
 func cast(weather: Weather.Type, direction: int) -> void:
 	if GameState.is_weather_disabled(weather):
-		GameState.post_warning(GameState.get_disabled_reason(weather))
+		_fail(GameState.get_disabled_reason(weather))
 		return
 	if not target:
-		GameState.post_warning("附近没有可以施放天气的地方")
+		_fail("附近没有可以施放天气的地方")
 		return
 	var result := target.cast_weather(weather, direction)
 	if result.is_success:
 		_spawn_effect(target, weather, direction)
 		GameState.weather_cast.emit(target, weather)
 	elif not result.is_busy:
-		GameState.post_warning(result.reason_text)
+		_fail(result.reason_text)
+
+
+func _fail(reason: String) -> void:
+	GameState.post_warning(reason)
+	GameState.weather_cast_failed.emit()
 
 
 ## 特效可能延迟到镜头就位才生成；延迟的 spawn 放进独立协程发射后不管，保住 cast 的同步语义

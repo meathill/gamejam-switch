@@ -129,6 +129,7 @@ func _interact() -> void:
 func _ride(target: float) -> void:
 	var player := get_player()
 	_is_riding = true
+	level_event.emit("riding")
 	player.is_input_locked = true
 	player.velocity = Vector2.ZERO
 	var tween := create_tween().set_trans(Tween.TRANS_SINE)

@@ -246,6 +246,7 @@ func do_set(params: Dictionary) -> void:
 ## 外部机关（如排水站）也通过这里改变水域状态；seconds 是水面和浮箱补间的时长
 func transition_to(next: WaterState, seconds := TWEEN_SECONDS) -> void:
 	var was_frozen := is_frozen
+	_emit_change_events(next)
 	level = next.level
 	is_frozen = next.is_frozen
 	is_polluted = next.is_polluted
@@ -264,6 +265,18 @@ func transition_to(next: WaterState, seconds := TWEEN_SECONDS) -> void:
 	_is_busy = false
 	state_changed.emit(self)
 	_emit_state_event()
+
+
+## 变化开始的瞬间（音效用）；deep / shallow 等状态事件要等补间结束才发
+func _emit_change_events(next: WaterState) -> void:
+	if next.is_frozen and not is_frozen:
+		level_event.emit("freezing")
+	elif is_frozen and not next.is_frozen:
+		level_event.emit("thawing")
+	if next.level > level:
+		level_event.emit("rising")
+	elif next.level < level:
+		level_event.emit("draining")
 
 
 func _emit_state_event() -> void:
@@ -293,6 +306,7 @@ func _blow_rafts(direction: int) -> WaterRules.Reason:
 
 func _animate_raft_moves(moves: Dictionary[Raft, int]) -> void:
 	_is_busy = true
+	level_event.emit("rafts_moving")
 	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	for raft: Raft in moves:

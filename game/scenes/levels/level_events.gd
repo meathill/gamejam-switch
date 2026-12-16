@@ -43,3 +43,14 @@ func _run(link: Dictionary) -> void:
 			GameState.complete_level()
 		"focus":
 			GameState.request_focus(LevelData.to_vector(link["pos"]), link["seconds"], float(link.get("zoom", 1.0)))
+
+
+## 所有对象（包括没有 id 的）的 level_event 都转发成 GameState.object_event(type, event)
+static func forward_object_events(nodes: Array[Node2D], objects: Array[Dictionary]) -> void:
+	for index in nodes.size():
+		if nodes[index].has_signal("level_event"):
+			nodes[index].connect("level_event", _forward.bind(objects[index]["type"]))
+
+
+static func _forward(event: String, type: String) -> void:
+	GameState.object_event.emit(type, event)

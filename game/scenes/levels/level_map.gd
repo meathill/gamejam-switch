@@ -54,5 +54,6 @@ func rebuild() -> void:
 		parent.add_child(created[index])
 	if not Engine.is_editor_hint():
 		_events = LevelEvents.new(data.links, _nodes)
+		LevelEvents.forward_object_events(created, data.objects)
 	for layer_name in LevelSchema.LAYERS:
 		add_child(layers[layer_name])

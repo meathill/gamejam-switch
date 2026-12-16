@@ -65,6 +65,7 @@ func _on_gear_changed(gear: int) -> void:
 
 func _start() -> void:
 	_is_starting = true
+	level_event.emit("powering")
 	queue_redraw()
 	await get_tree().create_timer(start_delay, false).timeout
 	is_running = true

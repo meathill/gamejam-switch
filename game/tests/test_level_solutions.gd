@@ -15,6 +15,9 @@ func before_all() -> void:
 func after_all() -> void:
 	SaveGame.clear()
 	SaveGame.path = SaveGame.SAVE_PATH
+	# 关卡会开始播背景音乐；退出时还在播的 playback 会被报成泄漏
+	AudioDirector.music.stop()
+	await wait_seconds(MusicDeck.FADE_OUT_SECONDS + 0.2)
 
 
 func test_every_level_is_solvable() -> void:

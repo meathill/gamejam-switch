@@ -165,6 +165,7 @@ func _cast(weather: Weather.Type, _direction: int) -> CastResult:
 ## 绞盘贴图转向选中段；转完前拒绝再次施放，防止连点
 func _turn_winch() -> void:
 	_is_turning = true
+	level_event.emit("winch_turning")
 	var tween := create_tween()
 	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_property(self, "_winch_angle", selection * TAU / 3.0, TURN_SECONDS)
@@ -200,6 +201,7 @@ func confirm() -> void:
 ## 放倒动画：等镜头补间到位（FOCUS_PAN_SECONDS），板角 0 → -80°，水帘随后淡入
 func _lower_board(index: int) -> void:
 	await get_tree().create_timer(Level.FOCUS_PAN_SECONDS, false).timeout
+	level_event.emit("board_falling")
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_method(_set_board_angle.bind(index), 0.0, WeirDrawing.LOWERED_ANGLE, BOARD_LOWER_SECONDS)
 	tween.tween_method(_set_cascade_alpha.bind(index), 0.0, 1.0, CASCADE_FADE_SECONDS)

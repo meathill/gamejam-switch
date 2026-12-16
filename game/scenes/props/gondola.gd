@@ -124,8 +124,7 @@ func _travel(player: Player) -> void:
 	player.velocity = Vector2.ZERO
 	# 小猫带着上斗时的水平偏移滑到对岸
 	var ride_offset := player.global_position.x - _bucket_global().x
-	if _progress == 0.0:
-		level_event.emit("departed")
+	level_event.emit("departed" if _progress == 0.0 else "returning")
 	var tween := create_tween()
 	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_method(func(value: float) -> void:

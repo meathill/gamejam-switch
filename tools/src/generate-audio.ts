@@ -2,18 +2,19 @@
 //   pnpm run audio:generate -- --dry-run            列出待生成条目和额度，不发请求
 //   pnpm run audio:generate                         生成缺失或 prompt 改过的条目
 //   pnpm run audio:generate -- --only a,b --force   重做指定条目
-// 请求串行执行，每次前后查询订阅用量算出实测花费，记进 tools/audio-ledger.json；超出 CREDIT_BUDGET 前停下。
+// 请求串行执行，实际花费取响应头 character-cost，记进 tools/audio-ledger.json；超出 CREDIT_BUDGET 前停下。
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { type AudioEntry, CATALOG, validateCatalog } from './audio/catalog.ts';
-import { createClient, type ElevenLabsClient, hashEntry, MODELS } from './audio/elevenlabs.ts';
+import { createClient, type ElevenLabsClient, ElevenLabsError, hashEntry, MODELS } from './audio/elevenlabs.ts';
 import {
   CREDIT_BUDGET,
   checkBudget,
   estimateCost,
   findLatestRecord,
   type Ledger,
+  type LedgerRecord,
   measureRates,
   readLedger,
   writeLedger,
@@ -21,24 +22,8 @@ import {
 import { LEDGER_FILE, rawAudioPath } from './audio/paths.ts';
 import { parseArgs, selectEntries } from './audio/selection.ts';
 
-const USAGE_SETTLE_MS = 2000;
-const USAGE_SETTLE_ATTEMPTS = 3;
-
-async function measureSpend(client: ElevenLabsClient, before: number | null): Promise<number | null> {
-  if (before === null) return null;
-  // 用量统计可能比响应晚一点更新，量到 0 就稍等再查
-  for (let attempt = 0; attempt < USAGE_SETTLE_ATTEMPTS; attempt++) {
-    const after = await client.readUsage();
-    if (after === null) return null;
-    if (after > before) return after - before;
-    await new Promise((resolve) => setTimeout(resolve, USAGE_SETTLE_MS));
-  }
-  return null;
-}
-
 async function generateOne(client: ElevenLabsClient, ledger: Ledger, entry: AudioEntry, estimated: number) {
-  const before = await client.readUsage();
-  const record = {
+  const record: LedgerRecord = {
     id: entry.id,
     engine: entry.engine,
     seconds: entry.seconds,
@@ -46,8 +31,8 @@ async function generateOne(client: ElevenLabsClient, ledger: Ledger, entry: Audi
     promptHash: hashEntry(entry),
     ok: false,
     estimated,
-    actual: null as number | null,
-    songId: null as string | null,
+    actual: null,
+    songId: null,
     at: new Date().toISOString(),
   };
   try {
@@ -55,14 +40,16 @@ async function generateOne(client: ElevenLabsClient, ledger: Ledger, entry: Audi
     const file = rawAudioPath(entry);
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, result.audio);
-    record.ok = true;
-    record.songId = result.songId;
+    Object.assign(record, { ok: true, songId: result.songId, actual: result.cost });
+  } catch (error) {
+    // 接口明确拒绝（4xx/5xx）不扣费；网络中断等情况不确定，按预估记账
+    if (error instanceof ElevenLabsError) record.actual = 0;
+    throw error;
   } finally {
-    record.actual = await measureSpend(client, before);
     ledger.records.push(record);
     await writeLedger(LEDGER_FILE, ledger);
   }
-  const cost = record.actual === null ? `~${estimated}（未测到）` : String(record.actual);
+  const cost = record.actual === null ? `~${estimated}（响应没带 character-cost）` : String(record.actual);
   console.log(`  ✓ ${entry.id}  ${cost} credits`);
 }
 

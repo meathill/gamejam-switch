@@ -56,12 +56,14 @@ describe('hashEntry', () => {
 });
 
 describe('createClient', () => {
-  it('sends the api key header and returns audio bytes with the song id', async () => {
-    const { fetch, calls } = fakeFetch([new Response(new Uint8Array([1, 2, 3]), { headers: { 'song-id': 's1' } })]);
+  it('sends the api key header and returns audio bytes, song id and the charged cost', async () => {
+    const headers = { 'song-id': 's1', 'character-cost': '6' };
+    const { fetch, calls } = fakeFetch([new Response(new Uint8Array([1, 2, 3]), { headers })]);
     const client = createClient({ apiKey: 'key', fetch, sleep: noSleep });
     const result = await client.generate(MUSIC);
     expect([...result.audio]).toEqual([1, 2, 3]);
     expect(result.songId).toBe('s1');
+    expect(result.cost).toBe(6);
     expect((calls[0].init.headers as Record<string, string>)['xi-api-key']).toBe('key');
     expect(JSON.parse(calls[0].init.body as string).prompt).toBe('piano');
   });
@@ -93,10 +95,8 @@ describe('createClient', () => {
     expect(calls).toHaveLength(3);
   });
 
-  it('reads usage, and returns null when the key cannot read the subscription', async () => {
-    const ok = fakeFetch([new Response(JSON.stringify({ character_count: 1234 }))]);
-    expect(await createClient({ apiKey: 'k', fetch: ok.fetch }).readUsage()).toBe(1234);
-    const denied = fakeFetch([new Response('{}', { status: 401 })]);
-    expect(await createClient({ apiKey: 'k', fetch: denied.fetch }).readUsage()).toBeNull();
+  it('reports an unknown cost when the header is missing', async () => {
+    const { fetch } = fakeFetch([new Response(new Uint8Array([1]))]);
+    expect((await createClient({ apiKey: 'k', fetch }).generate(SOUND)).cost).toBeNull();
   });
 });

@@ -19,6 +19,8 @@ export interface ApiRequest {
 export interface GeneratedAudio {
   audio: Uint8Array;
   songId: string | null;
+  /** 响应头 character-cost：这次实际扣的 credits。订阅接口的用量要延迟十几秒以上才更新，不可靠 */
+  cost: number | null;
 }
 
 export class ElevenLabsError extends Error {
@@ -86,25 +88,15 @@ export function createClient(options: ClientOptions) {
   async function generate(entry: AudioEntry): Promise<GeneratedAudio> {
     const request = buildRequest(entry);
     const response = await send(request.url, { method: 'POST', body: JSON.stringify(request.body) });
+    const cost = Number.parseFloat(response.headers.get('character-cost') ?? '');
     return {
       audio: new Uint8Array(await response.arrayBuffer()),
       songId: response.headers.get('song-id') ?? response.headers.get('x-song-id'),
+      cost: Number.isFinite(cost) ? cost : null,
     };
   }
 
-  /** 本计费周期已用的 credits；密钥没有 user_read 权限时返回 null */
-  async function readUsage(): Promise<number | null> {
-    try {
-      const response = await send(`${API_BASE}/v1/user/subscription`, { method: 'GET' });
-      const body = (await response.json()) as { character_count?: number };
-      return typeof body.character_count === 'number' ? body.character_count : null;
-    } catch (error) {
-      if (error instanceof ElevenLabsError && (error.status === 401 || error.status === 403)) return null;
-      throw error;
-    }
-  }
-
-  return { generate, readUsage };
+  return { generate };
 }
 
 export type ElevenLabsClient = ReturnType<typeof createClient>;

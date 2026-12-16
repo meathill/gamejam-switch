@@ -24,7 +24,7 @@
 - **浮动平台冻结要锁到固定高度而不是当前相位**：浮冰按当前波相冻结可能冻在水下（站上去=落水），且不可解冻会造成软锁；冻住时补间到 FROZEN_Y（水线上方固定高度）。
 - **NPC 沿固定点列补间行走，不走物理**：撤离路线穿过水域和台阶，物理寻路的成本远超收益。
 - **water `basin: false` 用于地形块直接托底的关卡**（第三关）：默认画的深色底板是给没有地形托底的池子用的，和土层重叠时会露出一截悬空深色块。
-- **发布开关用导出插件注入 custom feature，不用运行时环境变量**：Web 运行时读不到环境变量，所以 `addons/build_flags` 在导出这一刻把 `WEATHER_SHIFT_LEVEL_SELECT` 固化成 `level_select` feature。默认开启（内部调试方便），发布时用仓库变量显式设 `0` 关掉。
+- **发布开关用导出插件注入 custom feature，不用运行时环境变量**：Web 运行时读不到环境变量，所以 `addons/build_flags` 在导出这一刻把 `WEATHER_SHIFT_LEVEL_SELECT` 固化成 `level_select` feature。默认开启（内部调试方便）。开关写死在 workflow 里，不用仓库变量：Pages（内部试玩）不设，保留选关；itch 包（`release-itch.yml`）固定设 `0`。
 - **音频全部用 ElevenLabs 生成，清单即代码**（`tools/src/audio/catalog.ts`）：prompt、时长、后处理参数都在清单里，改了只重新生成变化的条目；原始 mp3 进 LFS，调响度 / 循环只重跑 `pnpm run audio`，不花额度。额度上限 `CREDIT_BUDGET` 写死在代码里（团队账户，2026-12 定为 100k），没有命令行参数可以绕过。
 - **格式统一 OGG Vorbis**：Godot 循环播放 ogg 无缝；ElevenLabs 只给 mp3，mp3 在 Godot 里循环接缝可能有空隙。Homebrew 的 ffmpeg 没带 libvorbis，所以用 `oggenc` 编码。
 - **音乐的无缝循环在离线做，不在运行时做**：Music v2.5 即使写了 "no intro, no ending" 仍会淡入淡出。`pnpm run audio` 按 0.5s RMS 去掉开头低于中位数 12dB、结尾低于 8dB 的部分，再把尾部 3s 和开头等功率交叉淡化。运行时只是一个 `loop = true` 的播放器。

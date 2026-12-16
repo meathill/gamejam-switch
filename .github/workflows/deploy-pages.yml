@@ -53,9 +53,8 @@ jobs:
       - name: Run GUT tests
         run: godot --headless --path game -s addons/gut/gut_cmdln.gd -gexit
 
+      # Pages 是内部试玩版：不设 WEATHER_SHIFT_LEVEL_SELECT，标题页保留「选关」
       - name: Export Web
-        env:
-          WEATHER_SHIFT_LEVEL_SELECT: ${{ vars.WEATHER_SHIFT_LEVEL_SELECT }}
         run: |
           mkdir -p build/web
           godot --headless --path game --export-release Web ../build/web/index.html

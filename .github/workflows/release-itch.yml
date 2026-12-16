@@ -62,9 +62,10 @@ jobs:
       - name: Run GUT tests
         run: godot --headless --path game -s addons/gut/gut_cmdln.gd -gexit
 
+      # itch 包是给玩家的正式版：固定关掉「选关」
       - name: Export Web
         env:
-          WEATHER_SHIFT_LEVEL_SELECT: ${{ vars.WEATHER_SHIFT_LEVEL_SELECT }}
+          WEATHER_SHIFT_LEVEL_SELECT: "0"
         run: |
           mkdir -p build/web
           godot --headless --path game --export-release Web ../build/web/index.html

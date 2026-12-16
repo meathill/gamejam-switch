@@ -24,7 +24,7 @@ GitHub Game Off 2026（主题 **SHIFT**）参赛作品。被神明托付最后�
 
 ## 开发
 
-需要 Node.js ≥ 24、pnpm、Godot 4.7（`brew install --cask godot`）、git-lfs。
+需要 Node.js ≥ 24、pnpm、Godot 4.7（`brew install --cask godot`）、git-lfs；处理音频还要 `brew install ffmpeg vorbis-tools`。
 
 ```bash
 pnpm install
@@ -34,6 +34,8 @@ pnpm test             # tools(vitest) + 游戏逻辑(GUT)
 pnpm run sprites      # art/ 原画 → game/assets/sprites（裁切缩放）
 pnpm run backgrounds  # art/backgrounds 分层原画 → 背景贴图 + data/backdrops/*.json
 pnpm run fonts        # 重新生成中文字体子集（新增文案后必须跑）
+pnpm run audio:generate -- --dry-run  # ElevenLabs 生成音频：列出待生成条目和额度（去掉 --dry-run 才真正生成；--only a,b --force 重做）
+pnpm run audio       # art/audio 原始 mp3 → game/assets/audio/*.ogg（去静音、响度、无缝循环）
 pnpm run export:web   # 导出 Web 到 build/web（关闭选关入口：WEATHER_SHIFT_LEVEL_SELECT=0 pnpm run export:web）
 pnpm run serve:web    # 本地试玩 Web 版 http://localhost:8060
 pnpm run format && pnpm run lint && pnpm run typecheck
@@ -46,13 +48,14 @@ pnpm run format && pnpm run lint && pnpm run typecheck
 3. 机关之间的联动（拉下开关后排水、获救后解禁天气、发提示等）写在 `links`，拉杆、升降梯、机器的前置条件写在 `requires`，可用的事件和动作见 [TECH_SPEC 5.5](docs/TECH_SPEC.md)。
 4. 在 `game/tests/solutions/<id>.json` 写解法（传送、施放、互动与断言），`pnpm run test:game` 会校验数据并回放解法，要求能通关。
 5. 新增了中文文案就跑 `pnpm run fonts`。
+6. 每关有自己的背景音乐 `game/assets/audio/music/<id>.ogg`：在 `tools/src/audio/catalog.ts` 加一条 `music('<id>', …)`，跑 `pnpm run audio:generate` 和 `pnpm run audio`（`test_audio_cues.gd` 会检查每关都有音乐）。
 
 ## 目录
 
 ```text
 game/    Godot 工程（GDScript）
-art/     美术原画与字体源文件（Git LFS，不被 Godot 导入）
-tools/   TS 工具：资源管线、字体子集、本地 Web 服务
+art/     美术原画、字体源文件、ElevenLabs 原始音频（Git LFS，不被 Godot 导入）
+tools/   TS 工具：资源管线、音频生成与处理、字体子集、本地 Web 服务
 docs/    PRD、TECH_SPEC、原始材料
 ```
 
@@ -61,3 +64,4 @@ docs/    PRD、TECH_SPEC、原始材料
 - 字体：[霞鹜文楷 LXGW WenKai](https://github.com/lxgw/LxgwWenKai)，SIL OFL 1.1
 - 图标：[Phosphor Icons](https://phosphoricons.com)，MIT
 - 测试框架：[GUT](https://github.com/bitwes/Gut)，MIT
+- 音乐与音效：由 [ElevenLabs](https://elevenlabs.io) 的 Music / Sound Effects 模型按 `tools/src/audio/catalog.ts` 里的提示词生成（AI 生成，提交 jam 时如实申报）

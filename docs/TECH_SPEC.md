@@ -117,7 +117,9 @@ art/** filter=lfs diff=lfs merge=lfs -text
 | `GameState`   | 当前天气、当前关卡 id、按类别计数的通关目标（`register_objective`/`complete_objective`）、检查点、天气限制区域、关卡内对白请求（`play_dialogue`）、关卡完成 |
 | `SceneRouter` | 场景切换 + 淡入淡出；`go_to_level(id)` 进入通用关卡场景                                                                                                     |
 
-音频接入时再加 `AudioDirector`（见 TODO）。HUD、对话框、暂停菜单、雨幕都由场景脚本 `new()` 出来，不做成 autoload。
+| `AudioDirector` | 声音：代码里建总线（Music / SFX / Ambience / UI）；监听 GameState 的天气、`object_event`、通关，并用 `node_added` 自动接上 Player、DialogueBox、TitleCard、RainOverlay 和按钮的信号；雨声跟随可见雨幕的 alpha；`play_music(id)` 交给 `MusicDeck`（交叉淡化、同一首不重启、通关短曲时压低、暂停时压低）。映射表与路径约定在 `scripts/audio_cues.gd` |
+
+HUD、对话框、暂停菜单、雨幕都由场景脚本 `new()` 出来，不做成 autoload。场景只需在 `_ready` 里调 `AudioDirector.play_music("title" 或关卡 id)`，并 `prefetch_music` 下一关。
 
 ### 5.2 核心模块
 
@@ -203,34 +205,35 @@ scenes/effects/ Backdrop（按关卡配置的远景）、RainOverlay、AmbientWe
 ```
 
 - 对象发出 `level_event(event)` 信号，`LevelEvents` 按表调用目标的 `do_<动作>(link)`；没有 `target` 的是全局动作：`message`（text）、`warning`（text）、`dialogue`（path）、`focus`（pos、seconds）、`complete_level`。
+- 所有对象（含没有 id 的）的 `level_event` 还会由 `LevelEvents.forward_object_events` 转发成 `GameState.object_event(type, event)`，音效按 `AudioCues.OBJECT_CUES` 查表，不需要写 links。
 - 每种对象的事件、动作见 `LevelSchema.TYPES`（`events`、`actions`），常用的：
 
-| 类型                                     | 事件                                                                   | 动作                                                                        | 条件                                                          |
-| ---------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| water                                    | deep / shallow / dry / frozen / raft_ashore                            | unblock、block、lower（by、clean）、set（level、frozen、polluted、seconds） | is: deep / shallow / dry / frozen / liquid / clean / polluted |
-| lever                                    | pulled                                                                 | —                                                                           | is: pulled                                                    |
-| drainage_station / pump                  | started                                                                | —                                                                           | is: started                                                   |
-| resident                                 | rescued                                                                | rescue                                                                      | is: rescued                                                   |
-| waterwheel                               | gear_1 / gear_2 / gear_3                                               | —                                                                           | gear: 1~3                                                     |
-| field                                    | restored / flooded                                                     | irrigate                                                                    | is: restored / dry / waterlogged                              |
-| fan / dark_zone                          | started / lit                                                          | —                                                                           | is: running / lit                                             |
-| block / fog / ladder / weather_rule_area | —                                                                      | reveal、hide / clear / enable / enable、disable                             | —                                                             |
-| decor                                    | —                                                                      | reveal、hide                                                                | —                                                             |
-| elevator                                 | powered                                                                | wobble（未通电时抖动，通电自停）                                            | —                                                             |
-| seed_cart / planting_spot                | departed、arrived / cleared、planted                                   | —                                                                           | —                                                             |
-| gondola                                  | departed / arrived                                                     | —                                                                           | —                                                             |
-| evacuee                                  | rescued / arrived                                                      | rescue、evacuate                                                            | is: rescued / arrived                                         |
-| passage                                  | —                                                                      | enable、disable                                                             | —                                                             |
-| weather_spot                             | rain / wind / snow / sun / refused                                     | unblock、block                                                              | —                                                             |
-| gauge                                    | —                                                                      | —                                                                           | —                                                             |
-| checkpoint                               | reached                                                                | —                                                                           | —                                                             |
-| telescope                                | —                                                                      | —                                                                           | —                                                             |
-| weir                                     | stage_1 / stage_2 / stage_3 / pressure_warning / collapsed / recovered | add_pressure、recover                                                       | stage: 1~3、is: collapsed / stable                            |
-| glacier                                  | stage_1 / stage_2 / stage_3 / pressure_warning / collapsed / recovered | advance（stage）、add_pressure                                              | stage: 1~3                                                    |
-| art_layer                                | —                                                                      | reveal、hide                                                                | —                                                             |
-| npc                                      | —                                                                      | reveal、hide、cheer（原地小跳循环）                                         | —                                                             |
-| floe                                     | frozen                                                                 | —                                                                           | —                                                             |
-| slide                                    | departed / stop_1~3 / arrived                                          | resume                                                                      | —                                                             |
+| 类型                                     | 事件                                                                                                                 | 动作                                                                        | 条件                                                          |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| water                                    | deep / shallow / dry / frozen / raft_ashore；rising / draining / freezing / thawing / rafts_moving（变化开始的瞬间） | unblock、block、lower（by、clean）、set（level、frozen、polluted、seconds） | is: deep / shallow / dry / frozen / liquid / clean / polluted |
+| lever                                    | pulled                                                                                                               | —                                                                           | is: pulled                                                    |
+| drainage_station / pump                  | powering（点灯）/ started                                                                                            | —                                                                           | is: started                                                   |
+| resident                                 | rescued                                                                                                              | rescue                                                                      | is: rescued                                                   |
+| waterwheel                               | turning / gear_1 / gear_2 / gear_3                                                                                   | —                                                                           | gear: 1~3                                                     |
+| field                                    | restored / flooded                                                                                                   | irrigate                                                                    | is: restored / dry / waterlogged                              |
+| fan / dark_zone                          | started / lit                                                                                                        | —                                                                           | is: running / lit                                             |
+| block / fog / ladder / weather_rule_area | —                                                                                                                    | reveal、hide / clear / enable / enable、disable                             | —                                                             |
+| decor                                    | —                                                                                                                    | reveal、hide                                                                | —                                                             |
+| elevator                                 | powered / riding                                                                                                     | wobble（未通电时抖动，通电自停）                                            | —                                                             |
+| seed_cart / planting_spot                | departed、arrived / clearing（每清一块）、cleared、planted                                                           | —                                                                           | —                                                             |
+| gondola                                  | departed / returning / arrived                                                                                       | —                                                                           | —                                                             |
+| evacuee                                  | rescued / arrived                                                                                                    | rescue、evacuate                                                            | is: rescued / arrived                                         |
+| passage                                  | —                                                                                                                    | enable、disable                                                             | —                                                             |
+| weather_spot                             | rain / wind / snow / sun / refused                                                                                   | unblock、block                                                              | —                                                             |
+| gauge                                    | —                                                                                                                    | —                                                                           | —                                                             |
+| checkpoint                               | reached                                                                                                              | —                                                                           | —                                                             |
+| telescope                                | —                                                                                                                    | —                                                                           | —                                                             |
+| weir                                     | stage_1 / stage_2 / stage_3 / pressure_warning / collapsed / recovered / winch_turning / board_falling               | add_pressure、recover                                                       | stage: 1~3、is: collapsed / stable                            |
+| glacier                                  | stage_1 / stage_2 / stage_3 / pressure_warning / collapsed / recovered                                               | advance（stage）、add_pressure                                              | stage: 1~3                                                    |
+| art_layer                                | —                                                                                                                    | reveal、hide                                                                | —                                                             |
+| npc                                      | —                                                                                                                    | reveal、hide、cheer（原地小跳循环）                                         | —                                                             |
+| floe                                     | frozen                                                                                                               | —                                                                           | —                                                             |
+| slide                                    | departed / stop_1~3 / arrived                                                                                        | resume                                                                      | —                                                             |
 
 其他常用可选字段：water 的 `rapid`（急流，浅水也危险）、`freezing_rain`（冻雨，下雨直接结冰不涨水，状态栏追加「冻雨」）、`status_note`（状态栏附加说明）、`basin`（为 false 时不画池底深色底板，地形直接托底的关卡用）；decor/npc 的 `hidden`（初始隐藏，reveal 显现）；block 的 `invisible: true`（只要碰撞不绘制）；checkpoint 的 `flag: false`（不画自带小旗）；ladder 的 `texture`（路径换贴图，`""` 只爬不画）；planting_spot 的 `objective: true`（种下计入「种植」目标）。
 
@@ -307,19 +310,26 @@ scenes/effects/ Backdrop（按关卡配置的远景）、RainOverlay、AmbientWe
 
 图标用 Phosphor（fill 风格）SVG，`currentColor` 替换为白色后由代码着色。
 
+音频（ElevenLabs 生成，清单在 `tools/src/audio/catalog.ts`）：
+
+1. `pnpm run audio:generate` 调 ElevenLabs（音效 `eleven_text_to_sound_v3`、音乐 `music_v2_5` 纯器乐），原始 mp3 存 `art/audio/<目录>/<id>.mp3`（LFS）。只生成缺失或请求参数变了的条目；`--dry-run` 只列清单和额度，`--only a,b --force` 重做。每次生成记进 `tools/audio-ledger.json`，累计超过 `CREDIT_BUDGET` 前拒绝运行。密钥读仓库根目录 `.env` 的 `ELEVENLAB_API_KEY`。
+2. `pnpm run audio`（需要 `brew install ffmpeg vorbis-tools`）处理成 `game/assets/audio/<目录>/<id>.ogg`：音效去首尾静音、转单声道；音乐按 RMS 找正文（去掉前奏静音和结尾淡出），尾部 3s 与开头等功率交叉淡化成无缝循环；环境音保持接口生成的无缝循环。再按目录归一化响度（music -18 / ambience -22 / sfx -16 LUFS，峰值不超过 -1dBFS，`gainDb` 单独微调），`oggenc` 编码（音乐约 96kbps）。不调接口，可以反复跑。
+3. 目录决定播放方式：`music/`、`ambience/` 循环（代码里设 `loop`），`sfx/` 单次。
+
 `pnpm run backgrounds` → `tools/src/build-backgrounds.ts`：把 `art/backgrounds/<name>/` 的分层原画裁切拼成贴图并生成 `game/data/backdrops/<name>.json`（画布尺寸、horizonY、各层图）。关卡 `backdrop.layers[]` 每层可配 `scroll`（跟随镜头比例）、`tiled`（横向平铺）、`modulate`（叠色，远山用淡色半透明避免和地形同色）。
 
 ## 8. 测试
 
-| 范围                                        | 工具         | 命令                                                                                |
-| ------------------------------------------- | ------------ | ----------------------------------------------------------------------------------- |
-| `WaterRules` / `FarmRules` 全状态 × 全天气  | GUT          | `pnpm run test:game`（= `godot --headless --path game -s addons/gut/gut_cmdln.gd`） |
-| WaterZone 浮箱/风/结冰/施放锁、排水开关联动 | GUT          | 同上                                                                                |
-| 关卡数据校验（所有关卡 + 坏数据用例）       | GUT          | 同上（`test_level_data.gd`）                                                        |
-| 每关按解法回放能通关                        | GUT          | 同上（`test_level_solutions.gd`，解法在 `tests/solutions/<id>.json`）               |
-| tools 脚本                                  | vitest       | `pnpm run test:tools`                                                               |
-| 画面与流程                                  | 截图脚本     | 见下                                                                                |
-| 关卡可通关性                                | 人工试玩清单 | 见 PRD 7.3                                                                          |
+| 范围                                                                      | 工具         | 命令                                                                                |
+| ------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------- |
+| `WaterRules` / `FarmRules` 全状态 × 全天气                                | GUT          | `pnpm run test:game`（= `godot --headless --path game -s addons/gut/gut_cmdln.gd`） |
+| WaterZone 浮箱/风/结冰/施放锁、排水开关联动                               | GUT          | 同上                                                                                |
+| 关卡数据校验（所有关卡 + 坏数据用例）                                     | GUT          | 同上（`test_level_data.gd`）                                                        |
+| 每关按解法回放能通关                                                      | GUT          | 同上（`test_level_solutions.gd`，解法在 `tests/solutions/<id>.json`）               |
+| tools 脚本                                                                | vitest       | `pnpm run test:tools`                                                               |
+| 音频映射表 ↔ schema / 对白 / 文件、AudioDirector、MusicDeck、Web 外置路径 | GUT          | 同上（`test_audio_*.gd`、`test_music_deck.gd`、`test_streamed_audio.gd`）           |
+| 画面与流程                                                                | 截图脚本     | 见下                                                                                |
+| 关卡可通关性                                                              | 人工试玩清单 | 见 PRD 7.3                                                                          |
 
 修 bug 时先写能复现的 GUT 用例（遵循 AGENTS.md）。
 
@@ -352,6 +362,7 @@ GDScript 遵循 [官方风格指南](https://docs.godotengine.org/en/stable/tuto
 
 - `pnpm run export:web` 导出 Web；`pnpm run serve:web` 在 <http://localhost:8060> 本地试玩（单线程导出，不需要 COOP/COEP 头）。
 - **导出开关（`addons/build_flags/`）**：编辑器插件在导出时读环境变量注入 custom feature，运行时用 `BuildFlags`（`scripts/build_flags.gd`）判断。`WEATHER_SHIFT_LEVEL_SELECT` 为 `0`/`false` 时不带 `level_select` feature（标题页「选关」隐藏），否则默认带上；编辑器里运行始终视为开启。发布用的 CI 导出步骤透传仓库变量 `vars.WEATHER_SHIFT_LEVEL_SELECT`，正式发布前在仓库 Settings → Variables 里设为 `0`。编辑器脚本不打包，已加进各 preset 的 `exclude_filter`。
+- **Web 音乐按需下载**：同一个插件在 Web 导出时把 `assets/audio/music/*.ogg` 从 `index.pck` 里 `skip()` 掉，原样写到导出目录的 `audio/music/`（`StreamedAudio`）。运行时包里没有这首就用 HTTPRequest 下载 `audio/music/<id>.ogg?v=<版本>`（相对 `location.href`），`AudioStreamOggVorbis.load_from_buffer` 后播放。标题页只下载标题曲和要进的那一关，进关后预取下一关。音效和雨声约 0.9MB 留在包里。桌面包照常打包。
 - 当前体积（三关，2026-11-22）：`index.pck` ≈ 3.2MB（贴图约 3MB，已是 WebP，gzip 基本压不动；字体约 420KB），`index.wasm` ≈ 10MB（原始 39MB，引擎本体）。Pages 和 itch.io 都会 gzip。
 - GitHub Pages：`.github/workflows/deploy-pages.yml`，push 到 master 时安装 Godot → 跑 GUT → 导出 Web → 部署到 <https://meathill.github.io/gamejam-switch/>。导出模板只解压 Web 两个文件并用 actions/cache 缓存；`index.pck` 改名为 `index-<sha>.pck` 防缓存；checkout 不拉 LFS（CI 不需要原画）。
 - itch.io 包：`.github/workflows/release-itch.yml`，只在推送 `v*` tag 时运行：先检查 tag 和 `project.godot` 的 `config/version` 一致（`v0.2.0` ↔ `"0.2.0"`），再跑 GUT、导出 Web、`index.pck` 改名为 `index-<tag>.pck`，打成根目录带 `index.html` 的 `weather-shift-web-<tag>.zip` 挂到同名 GitHub Release（重跑时覆盖附件）。选关开关同样读 `vars.WEATHER_SHIFT_LEVEL_SELECT`。

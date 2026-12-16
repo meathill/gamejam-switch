@@ -25,6 +25,12 @@
 - **NPC 沿固定点列补间行走，不走物理**：撤离路线穿过水域和台阶，物理寻路的成本远超收益。
 - **water `basin: false` 用于地形块直接托底的关卡**（第三关）：默认画的深色底板是给没有地形托底的池子用的，和土层重叠时会露出一截悬空深色块。
 - **发布开关用导出插件注入 custom feature，不用运行时环境变量**：Web 运行时读不到环境变量，所以 `addons/build_flags` 在导出这一刻把 `WEATHER_SHIFT_LEVEL_SELECT` 固化成 `level_select` feature。默认开启（内部调试方便），发布时用仓库变量显式设 `0` 关掉。
+- **音频全部用 ElevenLabs 生成，清单即代码**（`tools/src/audio/catalog.ts`）：prompt、时长、后处理参数都在清单里，改了只重新生成变化的条目；原始 mp3 进 LFS，调响度 / 循环只重跑 `pnpm run audio`，不花额度。额度上限 `CREDIT_BUDGET` 写死在代码里（团队账户，2026-12 定为 100k），没有命令行参数可以绕过。
+- **格式统一 OGG Vorbis**：Godot 循环播放 ogg 无缝；ElevenLabs 只给 mp3，mp3 在 Godot 里循环接缝可能有空隙。Homebrew 的 ffmpeg 没带 libvorbis，所以用 `oggenc` 编码。
+- **音乐的无缝循环在离线做，不在运行时做**：Music v2.5 即使写了 "no intro, no ending" 仍会淡入淡出。`pnpm run audio` 按 0.5s RMS 去掉开头低于中位数 12dB、结尾低于 8dB 的部分，再把尾部 3s 和开头等功率交叉淡化。运行时只是一个 `loop = true` 的播放器。
+- **音效挂点只用一条通道**：所有关卡对象的 `level_event` 由 `LevelEvents.forward_object_events` 转发成 `GameState.object_event(type, event)`，`AudioCues.OBJECT_CUES` 查表出声。机关缺"开始变化"的瞬间（结冰、涨水、浮箱移动、堰板倒下……）就补成 level_event 并写进 LevelSchema，不另开音效专用信号；`test_audio_cues.gd` 检查表里每个 type:event 都在 schema 里。
+- **AudioDirector 用 `node_added` 自动发现 Player / DialogueBox / TitleCard / RainOverlay / 按钮**：这些节点都是各场景 `new()` 出来的，不改它们的创建代码就能接上声音；它们只新增了几个只给音效用的信号。
+- **Web 版背景音乐外置、按需下载**：`load()` 代替 `preload` 只省内存，Web 启动时还是整包下载 `index.pck`。导出插件把 `music/` 从包里拿掉放在 `index.html` 旁边，`MusicDeck` 发现包里没有就 HTTPRequest 下载。标题页只下 title + 将要进的那关，进关预取下一关（headless Chrome 实测按此顺序请求）。桌面包不受影响。
 - **存档只记关卡 id，不存关内进度**：关卡短、关内状态多（水位/机关/撤离），恢复成本高；刷新后从当关开头重打损失可接受。Web 的 user:// 落在 IndexedDB。
 
 ## Godot 踩坑
@@ -43,6 +49,9 @@
 - 隐藏的 `TouchScreenButton`（自身或祖先 `visible = false`）不处理触摸，可以直接用可见性控制按键是否可用。
 - 暂停时 `TouchScreenButton` 也停止处理，所以暂停菜单里必须有“继续”按钮，不能只靠暂停键恢复。
 - 改 `project.godot` 的自定义字体后，第一次 `--import` 会报找不到字体（还没导入），再跑一次即可。
+- 测试或脚本退出时还有 `AudioStreamPlayer` 在播（包括 `max_polyphony` 的声部），会报 "ObjectDB instances were leaked / resources still in use"。测试里播过的声音要等它播完或 stop 后再结束。
+- GUT 的 `-gtest=` 会叠加 `.gutconfig.json` 的 dirs，跑单个文件要再加 `-gconfig=`。
+- `EditorExportPlugin._export_file()` 收到的是源路径（`res://…/x.ogg`），`skip()` 会连同导入产物一起排除；`_export_begin` 的 path 可能是相对工程目录的。
 
 ## 环境
 
@@ -50,4 +59,7 @@
 - `git lfs install` 会改全局 git config，需要开发者自己执行一次。未安装时可临时用 `git -c filter.lfs.clean="git-lfs clean -- %f" -c filter.lfs.process="git-lfs filter-process" -c filter.lfs.required=true add art`，push 前先 `git lfs push --all origin`（没有 pre-push hook，GitHub 会拒绝缺 LFS 对象的 push）。
 - GitHub Pages 对所有静态文件返回 `Cache-Control: max-age=600`，F5 只会重新验证 HTML，`index.pck` 仍可能走缓存，看到旧版本。CI 里把它改名为 `index-<sha>.pck` 并在 `GODOT_CONFIG` 写入 `mainPack`（Godot 引擎加载器原生支持这个配置）。
 - `actions/deploy-pages` 偶尔长时间停在 `syncing_files`（Pages 拥堵，与站点大小无关），超时已放宽到 30 分钟。
+- ElevenLabs：音效接口在响应头 `character-cost` 返回实际扣费（实测约 11 credits/秒，文档写 40/秒）；音乐接口不返回这个头，订阅接口的 `character_count` 要 30～60 秒后才更新（实测 music_v2_5 约 13.8 credits/秒）。网络中断的请求没有扣费。
+- 本机 Homebrew 的 Godot 可能比 CI 新（CI 固定 4.7.2）：导出需要同版本模板，本地验证导出用 4.7.2 的可执行文件。
+- headless Chrome 新版关掉了 `/json/list`，CDP 要连日志里打印的浏览器级 `ws://…/devtools/browser/…`，再 `Target.attachToTarget({flatten: true})`。
 - GitHub Pages 需要在仓库设置里把 Source 设为 GitHub Actions（或 `gh api -X POST repos/<owner>/<repo>/pages -f build_type=workflow`）。

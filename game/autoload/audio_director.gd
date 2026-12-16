@@ -27,10 +27,13 @@ var _rain_level: float = 0.0
 var _duck_db: float = 0.0
 var _applied_duck_db: float = 0.0
 var _clear_duck_until_msec: int = 0
+## 玩家设置的音量（AudioSettings 的 master / music / sfx，0～1）
+var _volumes: Dictionary[StringName, float] = AudioSettings.DEFAULTS.duplicate()
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_volumes = AudioSettings.load_volumes()
 	_ensure_buses()
 	music = MusicDeck.new()
 	add_child(music)
@@ -51,10 +54,26 @@ func _process(delta: float) -> void:
 	if _duck_db == CLEAR_DUCK_DB and Time.get_ticks_msec() >= _clear_duck_until_msec:
 		_duck_db = AFTER_CLEAR_DUCK_DB
 	var target := _duck_db + (PAUSE_DUCK_DB if get_tree().paused else 0.0)
-	_applied_duck_db = move_toward(_applied_duck_db, target, DUCK_SPEED_DB * delta)
-	var bus := AudioServer.get_bus_index(AudioCues.BUS_MUSIC)
-	AudioServer.set_bus_volume_db(bus, AudioCues.BUS_VOLUMES[AudioCues.BUS_MUSIC] + _applied_duck_db)
+	var duck := move_toward(_applied_duck_db, target, DUCK_SPEED_DB * delta)
+	# Web 上每次改总线音量都要调一次 JS，只在变化时更新
+	if duck != _applied_duck_db:
+		_applied_duck_db = duck
+		_apply_bus(AudioServer.get_bus_index(AudioCues.BUS_MUSIC))
 	_update_rain(delta)
+
+
+func get_volume(group: StringName) -> float:
+	return _volumes[group]
+
+
+## 设置面板拖动时调用，立即生效；save_settings() 才写盘
+func set_volume(group: StringName, value: float) -> void:
+	_volumes[group] = clampf(value, 0.0, 1.0)
+	_apply_volumes()
+
+
+func save_settings() -> void:
+	AudioSettings.save_volumes(_volumes)
 
 
 ## 切到某个场景的音乐（"title" 或关卡 id），同一首不重启
@@ -164,13 +183,30 @@ func _on_node_added(node: Node) -> void:
 		(node as BaseButton).pressed.connect(play_sfx.bind("ui_click"))
 
 
-## 总线写在代码里（和输入映射一样便于 review），不用 default_bus_layout.tres
+## 总线写在代码里（和输入映射一样便于 review），不用 default_bus_layout.tres。
+## 不能用 add_bus()：Godot 4.7 Web 版把它转成 JS 的 Bus.addAt(-1)，新总线被插到 Master 前面，
+## 再 set_bus_send 就和 Master 互相发送成环，Web 上完全没有声音。改 bus_count 走的是正确追加的路径。
 func _ensure_buses() -> void:
 	for bus_name: StringName in AudioCues.BUS_VOLUMES:
-		var index := AudioServer.get_bus_index(bus_name)
-		if index < 0:
-			AudioServer.add_bus()
-			index = AudioServer.bus_count - 1
-			AudioServer.set_bus_name(index, bus_name)
-			AudioServer.set_bus_send(index, &"Master")
-		AudioServer.set_bus_volume_db(index, AudioCues.BUS_VOLUMES[bus_name])
+		if AudioServer.get_bus_index(bus_name) >= 0:
+			continue
+		AudioServer.bus_count += 1
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
+	_apply_volumes()
+
+
+func _apply_volumes() -> void:
+	for index in AudioServer.bus_count:
+		_apply_bus(index)
+
+
+## 总线音量 = 混音平衡（BUS_VOLUMES）+ 玩家设置 + 音乐的压低；设置为 0 时直接静音
+func _apply_bus(index: int) -> void:
+	var bus_name := AudioServer.get_bus_name(index)
+	var value: float = _volumes.get(AudioSettings.get_group(bus_name), 1.0)
+	var volume_db: float = AudioCues.BUS_VOLUMES.get(bus_name, 0.0)
+	volume_db += linear_to_db(maxf(value, AudioSettings.SILENT))
+	if bus_name == AudioCues.BUS_MUSIC:
+		volume_db += _applied_duck_db
+	AudioServer.set_bus_volume_db(index, volume_db)
+	AudioServer.set_bus_mute(index, AudioSettings.is_silent(value))

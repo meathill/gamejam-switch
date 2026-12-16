@@ -61,6 +61,9 @@ func _build_menu() -> void:
 		SceneRouter.go_to_level(LevelCatalog.first())
 	)
 	row.add_child(skip)
+	var settings := _make_button("设置", 56, 26)
+	settings.pressed.connect(func() -> void: _open_settings(settings))
+	row.add_child(settings)
 	if BuildFlags.is_level_select_enabled():
 		var select := _make_button("选关", 56, 26)
 		select.pressed.connect(func() -> void: _open_level_select(select))
@@ -84,6 +87,13 @@ func _build_menu() -> void:
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	footer.modulate.a = 0.6
 	layer.add_child(footer)
+
+
+func _open_settings(button: Button) -> void:
+	var menu := SettingsMenu.new()
+	menu.closed.connect(func() -> void: button.grab_focus.call_deferred())
+	add_child(menu)
+	menu.focus_first()
 
 
 func _open_level_select(button: Button) -> void:

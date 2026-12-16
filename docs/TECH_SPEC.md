@@ -117,7 +117,7 @@ art/** filter=lfs diff=lfs merge=lfs -text
 | `GameState`   | 当前天气、当前关卡 id、按类别计数的通关目标（`register_objective`/`complete_objective`）、检查点、天气限制区域、关卡内对白请求（`play_dialogue`）、关卡完成 |
 | `SceneRouter` | 场景切换 + 淡入淡出；`go_to_level(id)` 进入通用关卡场景                                                                                                     |
 
-| `AudioDirector` | 声音：代码里建总线（Music / SFX / Ambience / UI）；监听 GameState 的天气、`object_event`、通关，并用 `node_added` 自动接上 Player、DialogueBox、TitleCard、RainOverlay 和按钮的信号；雨声跟随可见雨幕的 alpha；`play_music(id)` 交给 `MusicDeck`（交叉淡化、同一首不重启、通关短曲时压低、暂停时压低）。映射表与路径约定在 `scripts/audio_cues.gd` |
+| `AudioDirector` | 声音：代码里建总线（Music / SFX / Ambience / UI）；监听 GameState 的天气、`object_event`、通关，并用 `node_added` 自动接上 Player、DialogueBox、TitleCard、RainOverlay 和按钮的信号；雨声跟随可见雨幕的 alpha；`play_music(id)` 交给 `MusicDeck`（交叉淡化、同一首不重启、通关短曲时压低、暂停时压低）。映射表与路径约定在 `scripts/audio_cues.gd`；玩家音量（总音量 / 音乐 / 音效）由 `AudioSettings` 存取，标题页「设置」（`SettingsMenu`）调节 |
 
 HUD、对话框、暂停菜单、雨幕都由场景脚本 `new()` 出来，不做成 autoload。场景只需在 `_ready` 里调 `AudioDirector.play_music("title" 或关卡 id)`，并 `prefetch_music` 下一关。
 

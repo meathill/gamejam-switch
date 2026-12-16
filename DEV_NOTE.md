@@ -31,6 +31,7 @@
 - **音效挂点只用一条通道**：所有关卡对象的 `level_event` 由 `LevelEvents.forward_object_events` 转发成 `GameState.object_event(type, event)`，`AudioCues.OBJECT_CUES` 查表出声。机关缺"开始变化"的瞬间（结冰、涨水、浮箱移动、堰板倒下……）就补成 level_event 并写进 LevelSchema，不另开音效专用信号；`test_audio_cues.gd` 检查表里每个 type:event 都在 schema 里。
 - **AudioDirector 用 `node_added` 自动发现 Player / DialogueBox / TitleCard / RainOverlay / 按钮**：这些节点都是各场景 `new()` 出来的，不改它们的创建代码就能接上声音；它们只新增了几个只给音效用的信号。
 - **Web 版背景音乐外置、按需下载**：`load()` 代替 `preload` 只省内存，Web 启动时还是整包下载 `index.pck`。导出插件把 `music/` 从包里拿掉放在 `index.html` 旁边，`MusicDeck` 发现包里没有就 HTTPRequest 下载。标题页只下 title + 将要进的那关，进关预取下一关（headless Chrome 实测按此顺序请求）。桌面包不受影响。
+- **音量设置单独存 `user://settings.cfg`**：通关存档打完最后一关会被清掉，设置不能跟着丢。总线音量 = 混音平衡（`AudioCues.BUS_VOLUMES`）+ 玩家设置 + 音乐压低，都由 `AudioDirector._apply_bus` 算；设置为 0 时直接 mute。
 - **存档只记关卡 id，不存关内进度**：关卡短、关内状态多（水位/机关/撤离），恢复成本高；刷新后从当关开头重打损失可接受。Web 的 user:// 落在 IndexedDB。
 
 ## Godot 踩坑
@@ -50,6 +51,8 @@
 - 暂停时 `TouchScreenButton` 也停止处理，所以暂停菜单里必须有“继续”按钮，不能只靠暂停键恢复。
 - 改 `project.godot` 的自定义字体后，第一次 `--import` 会报找不到字体（还没导入），再跑一次即可。
 - 测试或脚本退出时还有 `AudioStreamPlayer` 在播（包括 `max_polyphony` 的声部），会报 "ObjectDB instances were leaked / resources still in use"。测试里播过的声音要等它播完或 stop 后再结束。
+- **Web 上不能用 `AudioServer.add_bus()`**（4.7.2）：它把位置 -1 传给 JS 的 `Bus.addAt(-1)`，`splice(-2)` 把新总线插到了 JS 数组的 Master 前面，C++ 和 JS 的总线下标错位；之后 `set_bus_send(1, "Master")` 在 JS 里变成 Master 发送到新总线，两条总线成环、和 destination 断开，**整个游戏没有任何声音**，桌面版和 headless 测试都正常。改用 `AudioServer.bus_count += 1` 追加（JS 走 `Bus.setCount`，顺序正确）。`test_audio_settings.gd` 禁止项目里出现 `add_bus(`。
+- 验证 Web 声音：headless Chrome 注入脚本包一层 `AudioContext`，把连到 destination 的节点同时接一个 AnalyserNode，读输出 RMS；`--autoplay-policy` 不加，点一下画布才会 resume。
 - GUT 的 `-gtest=` 会叠加 `.gutconfig.json` 的 dirs，跑单个文件要再加 `-gconfig=`。
 - `EditorExportPlugin._export_file()` 收到的是源路径（`res://…/x.ogg`），`skip()` 会连同导入产物一起排除；`_export_begin` 的 path 可能是相对工程目录的。
 

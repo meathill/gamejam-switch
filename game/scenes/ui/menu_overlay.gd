@@ -38,6 +38,10 @@ func add_button(text: String, callback: Callable) -> void:
 		_first_button = button
 
 
+func add_control(control: Control) -> void:
+	_column.add_child(control)
+
+
 func add_note(text: String) -> void:
 	var label := Label.new()
 	label.text = text

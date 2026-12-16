@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Weather Shift"
-config/version="0.2.0"
+config/version="0.3.0"
 config/description="被神明托付最后神力的流浪猫，切换天气，改变水的状态，救出被困的人。"
 run/main_scene="res://scenes/story/title.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")

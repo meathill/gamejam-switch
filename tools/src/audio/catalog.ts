@@ -94,6 +94,7 @@ export const CATALOG: AudioEntry[] = [
     'weather_switch',
     0.6,
     'Soft magical chime of a small wooden dial clicking to the next notch, gentle sparkle, cozy fantasy game interface',
+    { gainDb: -4 },
   ),
   sfx(
     'cast_rain',
@@ -115,7 +116,9 @@ export const CATALOG: AudioEntry[] = [
     2,
     'A magic spell summoning warm sunlight: bright warm shimmering swell, soft choir-like glow and gentle bell sparkle',
   ),
-  sfx('cast_fail', 0.6, 'A soft muted magic fizzle, a short dull puff of a spell that fails, gentle and not harsh'),
+  sfx('cast_fail', 0.6, 'A soft muted magic fizzle, a short dull puff of a spell that fails, gentle and not harsh', {
+    gainDb: -4,
+  }),
 
   // 水
   sfx(
@@ -179,19 +182,29 @@ export const CATALOG: AudioEntry[] = [
     'A magical seed sprouting from the ground: soft rustling growth, gentle magical sparkle and a warm chime',
   ),
   sfx('rescue', 1.5, 'A heartwarming rescue moment in a cozy game: gentle rising harp arpeggio with soft bell sparkle'),
-  sfx('checkpoint', 0.8, 'A soft magical checkpoint chime: two gentle bell notes with a warm shimmer'),
+  sfx('checkpoint', 0.8, 'A soft magical checkpoint chime: two gentle bell notes with a warm shimmer', { gainDb: -4 }),
   sfx('warning', 1.2, 'A tense warning: low creaking wood and an uneasy deep pulse, water pressure building up'),
 
   // 小猫
-  sfx('jump', 0.5, 'A small cat jumping: quick soft paw push-off and a light whoosh', { promptInfluence: 0.5 }),
-  sfx('land', 0.5, 'A small cat landing softly on wet stone: light soft thump of paws', { promptInfluence: 0.5 }),
-  sfx('footstep', 0.5, 'A single soft cat paw step on wet pavement, tiny light tap', { promptInfluence: 0.6 }),
+  sfx('jump', 0.5, 'A small cat jumping: quick soft paw push-off and a light whoosh', {
+    promptInfluence: 0.5,
+    gainDb: -8,
+  }),
+  sfx('land', 0.5, 'A small cat landing softly on wet stone: light soft thump of paws', {
+    promptInfluence: 0.5,
+    gainDb: -8,
+  }),
+  sfx('footstep', 0.5, 'A single soft cat paw step on wet pavement, tiny light tap', {
+    promptInfluence: 0.6,
+    gainDb: -12,
+  }),
   sfx('splash', 1, 'A small cat falling into deep water: splash and bubbling plunge'),
 
   // 界面与转场
-  sfx('ui_click', 0.5, 'Soft wooden button click, cozy and warm, very short', { promptInfluence: 0.6 }),
+  sfx('ui_click', 0.5, 'Soft wooden button click, cozy and warm, very short', { promptInfluence: 0.6, gainDb: -8 }),
   sfx('dialogue_next', 0.5, 'A very soft paper tap for advancing dialogue text, gentle and very short', {
     promptInfluence: 0.6,
+    gainDb: -10,
   }),
   sfx(
     'title_whoosh',

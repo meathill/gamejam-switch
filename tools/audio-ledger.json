@@ -467,6 +467,78 @@
       "actual": 33,
       "songId": null,
       "at": "2026-12-16T01:49:06.292Z"
+    },
+    {
+      "id": "level_01",
+      "engine": "music",
+      "seconds": 80,
+      "model": "music_v2_5",
+      "promptHash": "4ac7d87d188ef69c",
+      "ok": false,
+      "estimated": 1101,
+      "actual": 0,
+      "songId": null,
+      "at": "2026-12-16T01:49:40.420Z"
+    },
+    {
+      "id": "level_01",
+      "engine": "music",
+      "seconds": 80,
+      "model": "music_v2_5",
+      "promptHash": "4ac7d87d188ef69c",
+      "ok": true,
+      "estimated": 1101,
+      "actual": 1100,
+      "songId": "xYd94syRTWhfctcoPGXT",
+      "at": "2026-12-16T01:50:14.806Z"
+    },
+    {
+      "id": "level_02",
+      "engine": "music",
+      "seconds": 80,
+      "model": "music_v2_5",
+      "promptHash": "8140f0d6310c6dc1",
+      "ok": true,
+      "estimated": 1101,
+      "actual": null,
+      "songId": "GxX6zTVIn1b8ZfbvL4hB",
+      "at": "2026-12-16T01:51:47.805Z"
+    },
+    {
+      "id": "level_03",
+      "engine": "music",
+      "seconds": 80,
+      "model": "music_v2_5",
+      "promptHash": "e455f101d94726b0",
+      "ok": true,
+      "estimated": 1101,
+      "actual": null,
+      "songId": "XBHMMf5zi5MComJXGMhF",
+      "at": "2026-12-16T01:51:55.674Z"
+    },
+    {
+      "id": "level_04",
+      "engine": "music",
+      "seconds": 80,
+      "model": "music_v2_5",
+      "promptHash": "b92896fc52e5e59b",
+      "ok": true,
+      "estimated": 1101,
+      "actual": null,
+      "songId": "9JBB9k647HvHswiJmU4O",
+      "at": "2026-12-16T01:52:03.554Z"
+    },
+    {
+      "id": "level_clear",
+      "engine": "music",
+      "seconds": 7,
+      "model": "music_v2_5",
+      "promptHash": "941fdade3c326b7d",
+      "ok": true,
+      "estimated": 97,
+      "actual": null,
+      "songId": "Qdk4ec0jk2S9yFQLCzl0",
+      "at": "2026-12-16T01:52:18.662Z"
     }
   ]
 }
